@@ -155,10 +155,13 @@
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', 'Photo viewer');
-    box.innerHTML = '<button class="lightbox-close" aria-label="Close">✕</button><img alt="">';
+    box.innerHTML = '<button class="lightbox-close" aria-label="Close">✕</button>' +
+                    '<a class="lightbox-dl" download hidden>⬇ Save photo</a>' +
+                    '<img alt="">';
     document.body.appendChild(box);
 
     var boxImg = box.querySelector('img');
+    var boxDl = box.querySelector('.lightbox-dl');
     var lastFocus = null;
 
     var closeBox = function () {
@@ -169,17 +172,33 @@
 
     grid.addEventListener('click', function (e) {
       if (e.target.closest('.dl')) return; // let downloads through
-      var img = e.target.closest('.photo') && e.target.closest('.photo').querySelector('img');
+      var photo = e.target.closest('.photo');
+      var img = photo && photo.querySelector('img');
       if (!img) return;
       lastFocus = document.activeElement;
       boxImg.src = img.src;
       boxImg.alt = img.alt || '';
+
+      // Reuse the tile's own download link, which already carries the
+      // ?download= that makes the server send the file as an attachment.
+      // Opening a photo full-screen is what most people do before saving it,
+      // so the button has to be here and not only on the tile.
+      var tileDl = photo.querySelector('.dl');
+      if (tileDl) {
+        boxDl.href = tileDl.href;
+        boxDl.hidden = false;
+      } else {
+        boxDl.removeAttribute('href');
+        boxDl.hidden = true;
+      }
+
       box.classList.add('open');
       document.body.style.overflow = 'hidden';
       box.querySelector('.lightbox-close').focus();
     });
 
     box.addEventListener('click', function (e) {
+      if (e.target.closest('.lightbox-dl')) return; // saving must not close it
       if (e.target === box || e.target.closest('.lightbox-close')) closeBox();
     });
     document.addEventListener('keydown', function (e) {

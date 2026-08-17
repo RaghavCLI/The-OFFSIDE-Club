@@ -24,8 +24,46 @@
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); });
   }
 
-  function publicUrl(objectPath) {
+  var storageUrl = function (objectPath) {
     return base + '/storage/v1/object/public/media/' + objectPath;
+  };
+
+  /* Media is served from the site's own domain via the /media rewrite (see
+     vercel.json and _redirects), so photo links read as the club's address
+     instead of exposing the storage backend. Opened straight off disk there
+     is no server to do the rewrite, so fall back to the direct URL. Every
+     <img> also carries a one-shot onerror fallback, which means a host
+     without the rewrite still shows the gallery. */
+  var canRewrite = location.protocol === 'http:' || location.protocol === 'https:';
+
+  function publicUrl(objectPath) {
+    return canRewrite ? '/media/' + objectPath : storageUrl(objectPath);
+  }
+
+  // If the rewrite is missing, swap that one image to the direct URL and
+  // carry on, rather than leaving a broken tile.
+  function fallbackOnce(img, objectPath) {
+    img.addEventListener('error', function handler() {
+      img.removeEventListener('error', handler);
+      img.src = storageUrl(objectPath);
+    });
+  }
+
+  /* A cross-origin <a download> is ignored by every browser, so the filename
+     has to come from the server instead. Supabase turns ?download=NAME into a
+     Content-Disposition: attachment header, which is what actually saves the
+     file rather than just opening it.
+
+     It goes through /media/ so that copying the link, or landing on it in any
+     way, shows this site's own address and never the storage backend. Both
+     deploy targets carry that rewrite (vercel.json and _redirects); off a
+     plain file:// preview publicUrl() returns the direct URL instead. */
+  function downloadUrl(objectPath, caption, index) {
+    var slug = String(caption || '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    var n = index + 1;
+    var name = 'offside-club-' + (slug ? slug + '-' : '') + (n < 10 ? '0' + n : n) + '.jpg';
+    return publicUrl(objectPath) + '?download=' + encodeURIComponent(name);
   }
 
   /* ---------- text + image overrides ---------- */
@@ -51,16 +89,21 @@
     document.querySelectorAll('[data-cms-src]').forEach(function (el) {
       var v = map[el.getAttribute('data-cms-src')];
       if (!v) return;
-      var url = /^https?:/.test(v) ? v : publicUrl(v);
+      var external = /^https?:/.test(v);
+      var url = external ? v : publicUrl(v);
+      if (!external) fallbackOnce(el, v);   // attach before src, so nothing is missed
       el.src = url;
       var zoom = el.closest('.media-zoom');
       if (zoom && zoom.tagName === 'A') zoom.href = url;
     });
 
-    // page header background, consumed by --hero-img in style.css
+    // Page header background, consumed by --hero-img in style.css. A CSS
+    // background has no onerror to fall back on, and this one sits behind
+    // every page, so it stays on the direct URL: nobody ever sees or shares
+    // it as a link, and it cannot be broken by a missing rewrite.
     var hero = map['img.hero'];
     if (hero) {
-      var heroUrl = /^https?:/.test(hero) ? hero : publicUrl(hero);
+      var heroUrl = /^https?:/.test(hero) ? hero : storageUrl(hero);
       document.documentElement.style.setProperty('--hero-img', 'url("' + heroUrl + '")');
     }
 
@@ -123,19 +166,24 @@
     var empty = document.getElementById('emptyState');
 
     grid.innerHTML = '';
-    rows.forEach(function (p) {
-      var url = /^https?:/.test(p.path) ? p.path : publicUrl(p.path);
+    rows.forEach(function (p, i) {
+      var external = /^https?:/.test(p.path);
+      var url = external ? p.path : publicUrl(p.path);
       var div = document.createElement('div');
       div.className = 'photo';
       var img = document.createElement('img');
-      img.src = url;
       img.alt = p.caption || 'The Offside Club';
       img.loading = 'lazy';
+      if (!external) fallbackOnce(img, p.path);   // attach before src, so nothing is missed
+      img.src = url;
       var dl = document.createElement('a');
       dl.className = 'dl';
-      dl.href = url;
-      dl.download = '';
-      dl.title = 'Download';
+      // ?download makes the server send it as an attachment. The download
+      // attribute alone does nothing here, because the file is not same-origin.
+      dl.href = external ? url : downloadUrl(p.path, p.caption, i);
+      dl.setAttribute('download', '');
+      dl.title = 'Save this photo';
+      dl.setAttribute('aria-label', 'Save this photo');
       dl.textContent = '⬇';
       div.append(img, dl);
       grid.appendChild(div);

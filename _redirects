@@ -1,0 +1,4 @@
+# Netlify equivalent of the /media rewrite in vercel.json. Serves gallery
+# photos from this site's own domain instead of the storage URL, so links
+# people share read as the club's address. 200 = proxy, not a redirect.
+/media/*  https://ylgfglaruhlrgkzcvxkj.supabase.co/storage/v1/object/public/media/:splat  200

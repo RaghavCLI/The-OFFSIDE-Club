@@ -356,13 +356,14 @@ footer { padding-top: 48px; padding-bottom: 64px; border-top: 1px solid var(--bo
   position: fixed; inset: 0; z-index: 1000;
   background: rgba(6,6,6,0.94);
   display: flex; align-items: center; justify-content: center;
-  padding: 24px;
+  /* extra room at the bottom so the image never sits under the save button */
+  padding: 24px 24px 92px;
   opacity: 0; pointer-events: none;
   transition: opacity 0.25s;
 }
 .lightbox.open { opacity: 1; pointer-events: auto; }
 .lightbox img {
-  max-width: 100%; max-height: 88vh; border-radius: 8px; display: block;
+  max-width: 100%; max-height: 100%; border-radius: 8px; display: block;
   transform: scale(0.97); transition: transform 0.3s var(--ease);
 }
 .lightbox.open img { transform: none; }
@@ -374,6 +375,18 @@ footer { padding-top: 48px; padding-bottom: 64px; border-top: 1px solid var(--bo
   display: flex; align-items: center; justify-content: center;
 }
 .lightbox-close:hover { background: var(--red); }
+/* Save button, bottom centre so it clears the close button and sits within
+   thumb reach on a phone. */
+.lightbox-dl {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 20px; border-radius: 999px;
+  background: var(--green); color: var(--ink); text-decoration: none;
+  font-family: var(--sans); font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+  border: 1px solid var(--green);
+}
+.lightbox-dl:hover { background: var(--chalk); border-color: var(--chalk); }
+.lightbox-dl[hidden] { display: none; }
 
 /* ---------- Form ---------- */
 .field { margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
@@ -510,7 +523,7 @@ footer { padding-top: 48px; padding-bottom: 64px; border-top: 1px solid var(--bo
 @media (max-width: 560px) {
   .squad-grid { grid-template-columns: 1fr; }
   .card { padding: 22px; }
-  .lightbox { padding: 12px; }
+  .lightbox { padding: 12px 12px 84px; }
 }
 
 /* ---------- Motion preferences ---------- */

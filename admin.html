@@ -61,6 +61,15 @@
   .mini.revert { float: right; padding: 3px 7px; font-size: 9.5px; margin-top: -2px; }
   .f.changed .mini.revert { color: var(--red); border-color: rgba(228,3,46,0.5); }
 
+  .squadbox {
+    border: 1px solid var(--border); border-left: 3px solid var(--red);
+    border-radius: 8px; background: rgba(228,3,46,0.05);
+    padding: 16px 18px; margin-bottom: 24px;
+  }
+  .squadbox b {
+    display: block; font-family: var(--sans); font-size: 12px;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--chalk); margin-bottom: 6px;
+  }
   .stepper { display: flex; align-items: center; gap: 14px; }
   .stepper .mini {
     width: 46px; height: 46px; font-size: 20px; padding: 0;
@@ -196,20 +205,6 @@
             <button class="mini danger" id="posterReset">Put back original</button>
           </div>
         </div>
-      </div>
-    </details>
-
-    <!-- squad size -->
-    <details class="group">
-      <summary>Player boxes on the team form</summary>
-      <div class="group-body">
-        <p class="hint" style="margin:0 0 14px;">When a team registers, they type one name per box. Add or remove boxes to match how many players a team needs.</p>
-        <div class="stepper">
-          <button class="mini" id="squadMinus" title="Remove a box">&minus;</button>
-          <div class="stepval"><span id="squadCount">7</span><small>boxes</small></div>
-          <button class="mini" id="squadPlus" title="Add a box">+</button>
-        </div>
-        <p class="hint" style="margin:14px 0 0;">Saves straight away. If the label above the boxes mentions a number, change that too under <b>Register team page</b>.</p>
       </div>
     </details>
 
@@ -394,6 +389,7 @@ if (!ready) {
     $('panel').style.display = 'block';
     $('who').textContent = 'Signed in as ' + session.user.email;
     buildFields();
+    wireSquad();
     await loadContent();
     await loadPhotos();
   }
@@ -412,7 +408,10 @@ if (!ready) {
                   <button type="button" class="mini revert" data-revert="${key}" title="Put back the original wording">Put back</button>
                   </label>${input}</div>`;
       }).join('');
-      d.innerHTML = `<summary>${g.group}</summary><div class="group-body">${rows}</div>`;
+      // the player-box control belongs with the team form, so it sits at the
+      // top of that group rather than in a section of its own
+      const extra = g.group === 'Register team page' ? SQUAD_CONTROL : '';
+      d.innerHTML = `<summary>${g.group}</summary><div class="group-body">${extra}${rows}</div>`;
       host.appendChild(d);
     });
 
@@ -534,6 +533,16 @@ if (!ready) {
   wireImage('posterBtn', 'posterFile', 'prevPoster', 'img.poster', 'posterReset', 1200);
 
   /* ---------- number of player boxes ---------- */
+  const SQUAD_CONTROL = `
+    <div class="squadbox">
+      <b>How many player boxes on this form</b>
+      <p class="hint" style="margin:0 0 14px;">Teams type one name per box. Saves as soon as you tap.</p>
+      <div class="stepper">
+        <button type="button" class="mini" id="squadMinus" title="Remove a box">&minus;</button>
+        <div class="stepval"><span id="squadCount">7</span><small>boxes</small></div>
+        <button type="button" class="mini" id="squadPlus" title="Add a box">+</button>
+      </div>
+    </div>`;
   const SQUAD_DEFAULT = 7;
   function showSquad() {
     const n = parseInt(dbValues['reg.squad.count'], 10);
@@ -553,8 +562,11 @@ if (!ready) {
     dbValues['reg.squad.count'] = String(next);
     say($('globalMsg'), 'Team form now has ' + next + ' player boxes.', 'ok');
   }
-  $('squadMinus').addEventListener('click', () => setSquad(-1));
-  $('squadPlus').addEventListener('click', () => setSquad(1));
+  // the control is created by buildFields(), so wire it up after that runs
+  function wireSquad() {
+    $('squadMinus').addEventListener('click', () => setSquad(-1));
+    $('squadPlus').addEventListener('click', () => setSquad(1));
+  }
 
   /* ---------- gallery ---------- */
   $('drop').addEventListener('click', () => $('galleryFiles').click());
