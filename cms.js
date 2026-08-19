@@ -107,13 +107,6 @@
       document.documentElement.style.setProperty('--hero-img', 'url("' + heroUrl + '")');
     }
 
-    // WhatsApp template: keep whatever number is already in the href and
-    // only replace the message body, so the number never appears in the DB
-    var wa = document.querySelector('[data-wa-template]');
-    if (wa && map['join.wa.template']) {
-      wa.href = wa.href.split('?')[0] + '?text=' + encodeURIComponent(map['join.wa.template']);
-    }
-
     if (map['reg.squad.count']) setSquadSize(parseInt(map['reg.squad.count'], 10));
 
     // re-run the stat counter so an edited number animates cleanly
@@ -193,7 +186,240 @@
     document.dispatchEvent(new CustomEvent('cms:photos'));
   }
 
+  /* ---------- pages: which pages exist, and the nav ---------- */
+
+  /* Which page are we on? Built-in pages are .html files, so the filename is
+     the slug. Custom pages live at /p/<slug> and are all rendered by page.html. */
+  function currentPage() {
+    var path = location.pathname;
+    var m = path.match(/\/p\/([^\/?#]+)/);
+    if (m) return { custom: true, slug: decodeURIComponent(m[1]) };
+    var file = path.split('/').pop() || '';
+    var slug = file.replace(/\.html?$/i, '');
+    return { custom: false, slug: slug === '' ? 'index' : slug };
+  }
+
+  /* Root-absolute once there is a server, because these same links get
+     painted onto /p/<slug> pages, where a bare "about.html" would resolve
+     to /p/about.html and hit the custom-page rewrite instead. Off a file://
+     preview there is no root to be absolute against, so stay relative. */
+  function pageHref(pg) {
+    if (!pg.builtin) return '/p/' + encodeURIComponent(pg.slug);
+    if (!canRewrite) return pg.slug === 'index' ? 'index.html' : pg.slug + '.html';
+    return pg.slug === 'index' ? '/' : '/' + pg.slug + '.html';
+  }
+
+  /* Rebuilds the nav from the database. The nav written into each HTML file
+     stays the fallback: if this never runs, every page is still reachable. */
+  function applyNav(rows) {
+    var here = currentPage();
+    var shown = rows.filter(function (p) { return p.visible && p.in_nav; });
+
+    document.querySelectorAll('.navlinks').forEach(function (ul) {
+      var frag = document.createDocumentFragment();
+      shown.forEach(function (pg) {
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = pageHref(pg);
+        a.textContent = pg.label;          // textContent, never innerHTML
+        if (pg.slug === here.slug && pg.builtin !== here.custom) a.className = 'active';
+        li.appendChild(a);
+        frag.appendChild(li);
+      });
+      ul.innerHTML = '';
+      ul.appendChild(frag);
+    });
+  }
+
+  /* A page the admin has switched off should not stay reachable by its old
+     link. The .html file still exists on disk, so this is a content decision
+     rather than a security boundary, and it is deliberately not applied to
+     the home page: hiding that would strand the whole site. */
+  function enforceVisibility(rows) {
+    var here = currentPage();
+    if (here.slug === 'index' && !here.custom) return false;
+
+    var row = null;
+    rows.forEach(function (p) {
+      if (p.slug === here.slug && p.builtin === !here.custom) row = p;
+    });
+
+    // unknown custom slug, or a page switched off
+    if (here.custom && !row) { location.replace('/'); return true; }
+    if (row && !row.visible) { location.replace('/'); return true; }
+    return false;
+  }
+
+  /* ---------- custom pages built in the admin panel ---------- */
+
+  // Blocks are authored by the signed-in admin, but they are still put on the
+  // page as text nodes rather than markup, so a stray < cannot become an element.
+  function renderBlocks(host, blocks) {
+    if (!Array.isArray(blocks)) return;
+    blocks.forEach(function (b) {
+      if (!b || !b.type) return;
+
+      if (b.type === 'heading' && b.text) {
+        var sec = document.createElement('h2');
+        sec.className = 'display';
+        sec.style.fontSize = 'clamp(28px,5vw,46px)';
+        sec.textContent = b.text;
+        host.appendChild(sec);
+        var rule = document.createElement('div');
+        rule.className = 'rule';
+        rule.innerHTML = '<div class="bar"></div><span class="slash">///</span>';
+        host.appendChild(rule);
+
+      } else if (b.type === 'text' && b.text) {
+        // one <p> per typed line, so paragraph breaks survive
+        String(b.text).split(/\n{2,}/).forEach(function (para) {
+          if (!para.trim()) return;
+          var p = document.createElement('p');
+          p.textContent = para.trim();
+          host.appendChild(p);
+        });
+
+      } else if (b.type === 'image' && b.path) {
+        var wrap = document.createElement('a');
+        wrap.className = 'media-zoom';
+        wrap.target = '_blank';
+        wrap.rel = 'noopener';
+        var img = document.createElement('img');
+        img.alt = b.alt || '';
+        img.loading = 'lazy';
+        img.style.width = '100%';
+        img.style.borderRadius = '8px';
+        if (/^https?:/.test(b.path)) {
+          wrap.href = b.path; img.src = b.path;
+        } else {
+          wrap.href = publicUrl(b.path);
+          fallbackOnce(img, b.path);
+          img.src = publicUrl(b.path);
+        }
+        wrap.appendChild(img);
+        host.appendChild(wrap);
+
+      } else if (b.type === 'button' && b.text) {
+        var row = document.createElement('div');
+        row.className = 'btn-row';
+        var a = document.createElement('a');
+        a.className = 'btn solid';
+        a.textContent = b.text;
+        a.href = safeHref(b.href);
+        if (/^https?:/i.test(a.getAttribute('href') || '')) {
+          a.target = '_blank';
+          a.rel = 'noopener';
+        }
+        row.appendChild(a);
+        host.appendChild(row);
+      }
+    });
+  }
+
+  // Only ordinary links. Blocks javascript: and data: URLs outright.
+  function safeHref(href) {
+    var h = String(href || '').trim();
+    if (!h) return '#';
+    if (/^(https?:|mailto:|tel:|\/|#)/i.test(h)) return h;
+    // a bare "join.html" typed into the admin panel has to be rooted too, or
+    // it resolves under /p/ on the very pages these buttons live on
+    if (/^[\w.-]+\.html?(\?|#|$)/i.test(h)) return canRewrite ? '/' + h : h;
+    return '#';
+  }
+
+  function applyCustomPage(rows) {
+    var host = document.getElementById('customPage');
+    if (!host) return;                       // not page.html, nothing to do
+    var here = currentPage();
+    if (!here.custom) return;
+
+    var pg = null;
+    rows.forEach(function (p) { if (!p.builtin && p.slug === here.slug) pg = p; });
+    if (!pg || !pg.visible) return;          // enforceVisibility already redirected
+
+    document.title = (pg.title || pg.label) + ' | The Offside Club';
+    var h1 = document.getElementById('customH1');
+    var lede = document.getElementById('customLede');
+    var tag = document.getElementById('customTag');
+    if (h1) h1.textContent = pg.title || pg.label;
+    if (lede) {
+      if (pg.lede) lede.textContent = pg.lede; else lede.remove();
+    }
+    if (tag) {
+      if (pg.tag) tag.textContent = pg.tag; else tag.remove();
+    }
+
+    host.innerHTML = '';
+    renderBlocks(host, pg.blocks);
+    document.dispatchEvent(new CustomEvent('cms:page', { detail: pg }));
+  }
+
+  /* ---------- link buttons: WhatsApp, Instagram, anything else ---------- */
+
+  /* The buttons written into the HTML stay the fallback. If this never runs,
+     the footer still shows the WhatsApp and Instagram links it always had. */
+  function applyLinks(rows) {
+    var visible = rows.filter(function (l) { return l.visible; });
+
+    // the row of buttons at the bottom of every page
+    document.querySelectorAll('[data-links]').forEach(function (host) {
+      var slot = host.getAttribute('data-links');
+      var mine = visible.filter(function (l) { return l.slot === slot; });
+      if (!mine.length) return;          // nothing configured, keep the HTML
+
+      var frag = document.createDocumentFragment();
+      mine.forEach(function (l) {
+        var a = document.createElement('a');
+        a.className = 'btn';
+        a.textContent = l.label;          // textContent, never innerHTML
+        a.href = safeHref(l.url);
+        if (/^https?:/i.test(a.getAttribute('href') || '')) {
+          a.target = '_blank';
+          a.rel = 'noopener';
+        }
+        frag.appendChild(a);
+      });
+      host.innerHTML = '';
+      host.appendChild(frag);
+    });
+
+    // single buttons that live inside the page, addressed by slot
+    document.querySelectorAll('[data-link-slot]').forEach(function (el) {
+      var slot = el.getAttribute('data-link-slot');
+      var row = null;
+      visible.forEach(function (l) { if (l.slot === slot && !row) row = l; });
+      if (!row) return;
+      el.href = safeHref(row.url);
+      if (/^https?:/i.test(el.getAttribute('href') || '')) {
+        el.target = '_blank';
+        el.rel = 'noopener';
+      }
+      // the wording stays under data-cms so it is edited with the rest of the
+      // page copy; only the address comes from here
+    });
+  }
+
   /* ---------- go ---------- */
+
+  /* Pages first: this decides the nav, and whether this page is still
+     switched on at all. A failure here leaves the nav written into the HTML
+     exactly as it is, so every page stays reachable. */
+  api('pages?select=slug,label,builtin,visible,in_nav,nav_order,title,lede,tag,blocks&order=nav_order.asc,created_at.asc')
+    .then(function (rows) {
+      if (enforceVisibility(rows)) return;   // redirecting, no point painting
+      applyNav(rows);
+      applyCustomPage(rows);
+    })
+    .catch(function () {
+      /* A custom page has nothing but the database to render from, so if that
+         is unreachable send the visitor home rather than leave them on a blank
+         hero. Built-in pages keep the nav written into their own HTML. */
+      if (document.getElementById('customPage')) location.replace('/');
+    });
+
+  api('links?select=slot,label,url,visible,sort_order&order=sort_order.asc,created_at.asc')
+    .then(applyLinks)
+    .catch(function () { /* keep the buttons already written into the footer */ });
 
   api('content?select=key,value')
     .then(applyContent)

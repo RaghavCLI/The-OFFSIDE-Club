@@ -127,6 +127,91 @@
   .drop:hover, .drop.over { border-color: var(--green); background: rgba(31,174,74,0.05); }
   .drop p { margin: 0 auto; font-size: 14px; }
 
+  /* ---- pages manager ---- */
+  .prow {
+    display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px;
+    align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border);
+  }
+  .prow:last-of-type { border-bottom: none; }
+  .prow .arrows { display: flex; flex-direction: column; gap: 2px; }
+  .prow .arrows button {
+    width: 24px; height: 19px; padding: 0; font-size: 10px; line-height: 1;
+    background: none; border: 1px solid var(--border); color: var(--steel);
+    border-radius: 4px; cursor: pointer;
+  }
+  .prow .arrows button:hover:not(:disabled) { color: var(--chalk); border-color: #3a3a3a; }
+  .prow .arrows button:disabled { opacity: 0.25; cursor: default; }
+  .prow .pname { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .prow .pname input {
+    background: #0d0d0d; border: 1px solid var(--border); border-radius: 5px;
+    padding: 7px 9px; color: var(--chalk); font-family: var(--ui); font-size: 14px; width: 100%;
+  }
+  .prow .paddr { font-family: var(--sans); font-size: 10.5px; color: var(--steel-dim); }
+  .toggle {
+    font-family: var(--sans); font-size: 10px; letter-spacing: 1px; cursor: pointer;
+    padding: 7px 11px; border-radius: 999px; min-width: 62px; text-align: center;
+    border: 1px solid var(--border); background: none; color: var(--steel);
+  }
+  .toggle.on { background: rgba(31,174,74,0.14); border-color: var(--green); color: #7ee2a0; }
+  .toggle.off { background: rgba(228,3,46,0.10); border-color: rgba(228,3,46,0.5); color: #ff8fa3; }
+  .toggle:disabled { opacity: 0.45; cursor: default; }
+  .prow .pacts { display: flex; gap: 6px; }
+  @media (max-width: 620px) {
+    .prow { grid-template-columns: auto 1fr; row-gap: 8px; }
+    .prow .toggle, .prow .pacts { grid-column: 2; justify-self: start; }
+  }
+
+  /* ---- new / custom page editor ---- */
+  .peditor {
+    border: 1px solid var(--green); border-radius: 10px;
+    background: rgba(31,174,74,0.04); padding: 20px; margin-top: 18px;
+  }
+  .peditor h4 {
+    margin: 0 0 4px; font-family: var(--sans); font-size: 12px;
+    letter-spacing: 1.5px; text-transform: uppercase; color: var(--chalk);
+  }
+  .blk {
+    border: 1px solid var(--border); border-radius: 8px; background: #0d0d0d;
+    padding: 13px 15px; margin-bottom: 10px;
+  }
+  .blk-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 9px;
+  }
+  .blk-head b {
+    font-family: var(--sans); font-size: 10.5px; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--green);
+  }
+  .blk-head .grp { display: flex; gap: 5px; }
+  .blk input[type=text], .blk textarea {
+    width: 100%; background: #111; border: 1px solid var(--border); border-radius: 5px;
+    padding: 9px 11px; color: var(--chalk); font-family: var(--ui); font-size: 14px;
+    margin-bottom: 7px; line-height: 1.5;
+  }
+  .blk textarea { min-height: 84px; resize: vertical; }
+  .blk img { max-width: 130px; border-radius: 6px; display: block; margin-bottom: 8px; }
+  .addblk { display: flex; gap: 7px; flex-wrap: wrap; margin: 14px 0 18px; }
+  /* ---- link buttons ---- */
+  .lgrouph {
+    margin: 20px 0 4px; font-family: var(--sans); font-size: 11.5px;
+    letter-spacing: 1.4px; text-transform: uppercase; color: var(--chalk);
+  }
+  .lgrouph:first-child { margin-top: 0; }
+  .lrow {
+    display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px;
+    align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border);
+  }
+  .lfields { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .lfields input {
+    background: #0d0d0d; border: 1px solid var(--border); border-radius: 5px;
+    padding: 8px 10px; color: var(--chalk); font-family: var(--ui); font-size: 14px; width: 100%;
+  }
+  .lfields input:last-child { font-family: var(--sans); font-size: 12px; color: var(--steel); }
+  .lfields input:focus { outline: none; border-color: var(--green); }
+  @media (max-width: 620px) {
+    .lrow { grid-template-columns: auto 1fr; row-gap: 8px; }
+    .lrow .toggle, .lrow .pacts { grid-column: 2; justify-self: start; }
+  }
   .imgrow { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; margin-bottom: 20px; }
   .imgrow img { width: 100%; border-radius: 7px; display: block; border: 1px solid var(--border); }
   @media (max-width: 560px) { .imgrow { grid-template-columns: 1fr; } }
@@ -180,6 +265,73 @@
     </div>
 
     <div id="globalMsg" class="msg"></div>
+
+    <!-- pages -->
+    <details class="group" open>
+      <summary>Pages</summary>
+      <div class="group-body">
+        <p class="hint" style="margin:0 0 4px;">Switch a page off and it disappears from the menu everywhere, and anyone opening its old link lands on the home page instead. Switch it back on whenever you need it, for example turning <b>Register Team</b> off once a tournament is over.</p>
+        <p class="hint" style="margin:0 0 16px;">The five pages that came with the site can be renamed, reordered and switched off, but not deleted. Pages you create yourself can be deleted.</p>
+
+        <div id="pagesMsg" class="msg"></div>
+        <div id="pagesList"></div>
+
+        <div style="margin-top:16px;">
+          <button class="mini" id="newPageBtn">+ Add a new page</button>
+        </div>
+
+        <div class="peditor" id="pageEditor" style="display:none;">
+          <h4 id="peditorTitle">New page</h4>
+          <p class="hint" style="margin:0 0 16px;">The heading, the sentence under it, then whatever you want on the page.</p>
+
+          <div class="f">
+            <label>Page title <span class="key">(the big heading, and the browser tab)</span></label>
+            <input type="text" id="pgTitle" placeholder="Summer League">
+          </div>
+          <div class="f">
+            <label>Web address <span class="key" id="pgSlugPreview"></span></label>
+            <input type="text" id="pgSlug" placeholder="summer-league">
+          </div>
+          <div class="f">
+            <label>Menu name <span class="key">(what the top menu says)</span></label>
+            <input type="text" id="pgLabel" placeholder="Summer League">
+          </div>
+          <div class="f">
+            <label>Sentence under the heading <span class="key">(optional)</span></label>
+            <textarea id="pgLede" placeholder="Six weeks, eight teams, one trophy."></textarea>
+          </div>
+          <div class="f">
+            <label>Small red line at the bottom <span class="key">(optional)</span></label>
+            <input type="text" id="pgTag" placeholder="Starts Sat, Sep 6">
+          </div>
+
+          <h4 style="margin-top:22px;">What goes on the page</h4>
+          <div class="addblk">
+            <button class="mini" data-addblk="heading">+ Heading</button>
+            <button class="mini" data-addblk="text">+ Paragraph</button>
+            <button class="mini" data-addblk="image">+ Picture</button>
+            <button class="mini" data-addblk="button">+ Button</button>
+          </div>
+          <div id="blocksList"></div>
+          <p class="hint" id="noBlocks">Nothing on this page yet. Add a heading or a paragraph above.</p>
+
+          <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
+            <button class="btn solid" id="pgSave" style="min-width:170px;">Save this page</button>
+            <button class="mini" id="pgCancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- link buttons -->
+    <details class="group">
+      <summary>Buttons and links</summary>
+      <div class="group-body">
+        <p class="hint" style="margin:0 0 16px;">Every button that sends someone somewhere else: WhatsApp, Instagram, anything you add. Change the wording or the address, switch one off, or add a new one. Changes save as soon as you click away from a box.</p>
+        <div id="linksMsg" class="msg"></div>
+        <div id="linksList"></div>
+      </div>
+    </details>
 
     <!-- images -->
     <details class="group" open>
@@ -303,7 +455,6 @@ const FIELDS = [
     ['join.step3.title','Step 3: title'], ['join.step3.body','Step 3: text', 'area'],
     ['join.btn','Words on the WhatsApp button'],
     ['join.btn.note','Small note under the WhatsApp button', 'area'],
-    ['join.wa.template','The message people send you on WhatsApp', 'area'],
     ['join.member.title','Heading above the sign-up form', 'html'],
     ['join.member.p','Paragraph under that heading', 'area'],
     ['join.form.title','Title on the form box'],
@@ -389,6 +540,8 @@ if (!ready) {
     $('panel').style.display = 'block';
     $('who').textContent = 'Signed in as ' + session.user.email;
     buildFields();
+    await loadPages();
+    await loadLinks();
     wireSquad();
     await loadContent();
     await loadPhotos();
@@ -633,6 +786,475 @@ if (!ready) {
       host.appendChild(d);
     });
   }
+
+  /* ================= pages =================
+     Which pages the site has. Built-in pages are the .html files that ship
+     with the site: they can be renamed, reordered and switched off, but not
+     deleted. Custom pages are rows in this table rendered by page.html. */
+
+  // slugs that would collide with a file already on the site
+  const RESERVED = ['index', 'about', 'gallery', 'register-team', 'join',
+                    'admin', 'page', 'style', 'app', 'cms', 'media', 'photos', 'p'];
+
+  let pages = [];
+  let editing = null;   // the page row being edited, or null for a new one
+  let edBlocks = [];
+
+  const slugify = s => String(s || '').toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+
+  const pageAddr = pg => pg.builtin
+    ? (pg.slug === 'index' ? '/' : '/' + pg.slug + '.html')
+    : '/p/' + pg.slug;
+
+  async function loadPages() {
+    const { data, error } = await sb.from('pages')
+      .select('id,slug,label,builtin,visible,in_nav,nav_order,title,lede,tag,blocks')
+      .order('nav_order', { ascending: true }).order('created_at', { ascending: true });
+    if (error) return say($('pagesMsg'), 'Could not load the page list. Check your internet and refresh.', 'err');
+    pages = data || [];
+    renderPages();
+  }
+
+  function renderPages() {
+    const host = $('pagesList');
+    host.innerHTML = '';
+    pages.forEach((pg, i) => {
+      const home = pg.builtin && pg.slug === 'index';
+      const row = document.createElement('div');
+      row.className = 'prow';
+      row.innerHTML =
+        '<div class="arrows">' +
+          '<button type="button" data-mv="up" title="Move up">&#9650;</button>' +
+          '<button type="button" data-mv="down" title="Move down">&#9660;</button>' +
+        '</div>' +
+        '<div class="pname"><input type="text" data-label value=""><span class="paddr"></span></div>' +
+        '<button type="button" class="toggle"></button>' +
+        '<div class="pacts"></div>';
+
+      const label = row.querySelector('[data-label]');
+      label.value = pg.label;
+      row.querySelector('.paddr').textContent =
+        pageAddr(pg) + (pg.builtin ? '  · came with the site' : '  · you made this');
+
+      const up = row.querySelector('[data-mv=up]');
+      const down = row.querySelector('[data-mv=down]');
+      up.disabled = i === 0;
+      down.disabled = i === pages.length - 1;
+      up.addEventListener('click', () => movePage(i, -1));
+      down.addEventListener('click', () => movePage(i, 1));
+
+      const tg = row.querySelector('.toggle');
+      tg.textContent = pg.visible ? 'ON' : 'OFF';
+      tg.className = 'toggle ' + (pg.visible ? 'on' : 'off');
+      if (home) {
+        tg.disabled = true;
+        tg.title = 'The home page cannot be switched off';
+      } else {
+        tg.addEventListener('click', () => togglePage(pg));
+      }
+
+      // renaming the menu entry saves when you click away
+      label.addEventListener('change', async () => {
+        const v = label.value.trim();
+        if (!v) { label.value = pg.label; return; }
+        if (v === pg.label) return;
+        if (await patchPage(pg, { label: v })) {
+          say($('pagesMsg'), 'Menu name saved.', 'ok');
+        } else { label.value = pg.label; }
+      });
+
+      const acts = row.querySelector('.pacts');
+      if (!pg.builtin) {
+        const ed = document.createElement('button');
+        ed.className = 'mini';
+        ed.type = 'button';
+        ed.textContent = 'Edit';
+        ed.addEventListener('click', () => openEditor(pg));
+        const del = document.createElement('button');
+        del.className = 'mini danger';
+        del.type = 'button';
+        del.textContent = 'Delete';
+        del.addEventListener('click', () => deletePage(pg));
+        acts.append(ed, del);
+      }
+      host.appendChild(row);
+    });
+  }
+
+  async function patchPage(pg, patch) {
+    const { error } = await sb.from('pages').update(patch).eq('id', pg.id);
+    if (error) { say($('pagesMsg'), 'Could not save. Check your internet and try again.', 'err'); return false; }
+    Object.assign(pg, patch);
+    return true;
+  }
+
+  async function togglePage(pg) {
+    const next = !pg.visible;
+    if (!next && !confirm('Switch "' + pg.label + '" off?\n\nIt disappears from the menu and anyone opening its link goes to the home page instead. You can switch it back on any time.')) return;
+    if (await patchPage(pg, { visible: next })) {
+      renderPages();
+      say($('pagesMsg'), '"' + pg.label + '" is now ' + (next ? 'on the website.' : 'switched off.'), 'ok');
+    }
+  }
+
+  // Move this page one place, then renumber the lot so the order stays clean
+  // no matter what the numbers looked like before.
+  async function movePage(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= pages.length) return;
+    const copy = pages.slice();
+    copy.splice(j, 0, copy.splice(i, 1)[0]);
+    const rows = copy.map((pg, k) => ({ id: pg.id, nav_order: (k + 1) * 10 }));
+    const { error } = await sb.from('pages').upsert(rows, { onConflict: 'id' });
+    if (error) return say($('pagesMsg'), 'Could not reorder. Check your internet and try again.', 'err');
+    await loadPages();
+  }
+
+  async function deletePage(pg) {
+    if (!confirm('Delete the page "' + pg.label + '" for good?\n\nThis cannot be undone.')) return;
+    const { error } = await sb.from('pages').delete().eq('id', pg.id);
+    if (error) return say($('pagesMsg'), 'Could not delete. Check your internet and try again.', 'err');
+    if (editing && editing.id === pg.id) closeEditor();
+    say($('pagesMsg'), 'Page deleted.', 'ok');
+    await loadPages();
+  }
+
+  /* ---------- the editor for a custom page ---------- */
+
+  function openEditor(pg) {
+    editing = pg || null;
+    edBlocks = pg && Array.isArray(pg.blocks) ? JSON.parse(JSON.stringify(pg.blocks)) : [];
+    $('peditorTitle').textContent = pg ? 'Editing: ' + pg.label : 'New page';
+    $('pgTitle').value = pg ? (pg.title || '') : '';
+    $('pgSlug').value  = pg ? pg.slug : '';
+    $('pgLabel').value = pg ? pg.label : '';
+    $('pgLede').value  = pg ? (pg.lede || '') : '';
+    $('pgTag').value   = pg ? (pg.tag || '') : '';
+    $('pgSlug').disabled = !!pg;          // changing it would break shared links
+    showSlug();
+    renderBlockEditor();
+    $('pageEditor').style.display = 'block';
+    $('pageEditor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function closeEditor() {
+    editing = null;
+    edBlocks = [];
+    $('pageEditor').style.display = 'none';
+  }
+
+  function showSlug() {
+    const s = slugify($('pgSlug').value || $('pgTitle').value);
+    $('pgSlugPreview').textContent = s ? '(the page will live at /p/' + s + ')' : '';
+  }
+
+  function renderBlockEditor() {
+    const host = $('blocksList');
+    host.innerHTML = '';
+    $('noBlocks').style.display = edBlocks.length ? 'none' : 'block';
+
+    const NAMES = { heading: 'Heading', text: 'Paragraph', image: 'Picture', button: 'Button' };
+
+    edBlocks.forEach((b, i) => {
+      const d = document.createElement('div');
+      d.className = 'blk';
+      const head = document.createElement('div');
+      head.className = 'blk-head';
+      const name = document.createElement('b');
+      name.textContent = NAMES[b.type] || b.type;
+      const grp = document.createElement('div');
+      grp.className = 'grp';
+      head.append(name, grp);
+      d.appendChild(head);
+
+      const mk = (txt, title, fn, danger) => {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'mini' + (danger ? ' danger' : '');
+        x.textContent = txt;
+        x.title = title;
+        x.addEventListener('click', fn);
+        return x;
+      };
+      const up = mk('▲', 'Move up', () => {
+        if (i > 0) { edBlocks.splice(i - 1, 0, edBlocks.splice(i, 1)[0]); renderBlockEditor(); }
+      });
+      const dn = mk('▼', 'Move down', () => {
+        if (i < edBlocks.length - 1) { edBlocks.splice(i + 1, 0, edBlocks.splice(i, 1)[0]); renderBlockEditor(); }
+      });
+      up.disabled = i === 0;
+      dn.disabled = i === edBlocks.length - 1;
+      grp.append(up, dn, mk('✕', 'Remove', () => { edBlocks.splice(i, 1); renderBlockEditor(); }, true));
+
+      if (b.type === 'heading' || b.type === 'button') {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = b.text || '';
+        inp.placeholder = b.type === 'heading' ? 'How it works' : 'Register now';
+        inp.addEventListener('input', () => { b.text = inp.value; });
+        d.appendChild(inp);
+        if (b.type === 'button') {
+          const href = document.createElement('input');
+          href.type = 'text';
+          href.value = b.href || '';
+          href.placeholder = 'Where it goes, e.g. join.html or https://...';
+          href.addEventListener('input', () => { b.href = href.value; });
+          d.appendChild(href);
+        }
+
+      } else if (b.type === 'text') {
+        const ta = document.createElement('textarea');
+        ta.value = b.text || '';
+        ta.placeholder = 'Write the paragraph here. Leave a blank line to start a new one.';
+        ta.addEventListener('input', () => { b.text = ta.value; });
+        d.appendChild(ta);
+
+      } else if (b.type === 'image') {
+        if (b.path) {
+          const prev = document.createElement('img');
+          prev.src = /^https?:/.test(b.path) ? b.path : mediaUrl(b.path);
+          prev.alt = '';
+          d.appendChild(prev);
+        }
+        const file = document.createElement('input');
+        file.type = 'file';
+        file.accept = 'image/*';
+        file.style.display = 'none';
+        const pick = mk(b.path ? 'Change picture' : 'Choose a picture', 'Upload', () => file.click());
+        file.addEventListener('change', async () => {
+          const f = file.files[0];
+          if (!f) return;
+          say($('pagesMsg'), 'Uploading...', '');
+          try {
+            b.path = await upload(f, 'page', 1400, 0.8);
+            say($('pagesMsg'), 'Picture added. Remember to save the page.', 'ok');
+            renderBlockEditor();
+          } catch (err) {
+            say($('pagesMsg'), 'Could not upload that picture. Try a different one.', 'err');
+          }
+        });
+        const alt = document.createElement('input');
+        alt.type = 'text';
+        alt.value = b.alt || '';
+        alt.placeholder = 'Short description of the picture (optional)';
+        alt.addEventListener('input', () => { b.alt = alt.value; });
+        d.append(pick, file, alt);
+      }
+      host.appendChild(d);
+    });
+  }
+
+  document.querySelectorAll('[data-addblk]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      edBlocks.push({ type: btn.getAttribute('data-addblk'), text: '' });
+      renderBlockEditor();
+    });
+  });
+
+  $('newPageBtn').addEventListener('click', () => openEditor(null));
+  $('pgCancel').addEventListener('click', closeEditor);
+  $('pgTitle').addEventListener('input', () => {
+    if (!editing && !$('pgSlug').value.trim()) showSlug();
+  });
+  $('pgSlug').addEventListener('input', showSlug);
+
+  $('pgSave').addEventListener('click', async () => {
+    const title = $('pgTitle').value.trim();
+    const label = $('pgLabel').value.trim() || title;
+    const slug  = slugify($('pgSlug').value || title);
+
+    if (!title) return say($('pagesMsg'), 'Give the page a title first.', 'err');
+    if (!slug)  return say($('pagesMsg'), 'Give the page a web address, using letters and numbers.', 'err');
+    if (!editing && RESERVED.indexOf(slug) !== -1)
+      return say($('pagesMsg'), '"' + slug + '" is already used by the site. Pick a different web address.', 'err');
+    if (!editing && pages.some(p => p.slug === slug))
+      return say($('pagesMsg'), 'There is already a page at /p/' + slug + '. Pick a different web address.', 'err');
+
+    // drop half-finished blocks so an empty box never renders on the live page
+    const clean = edBlocks.filter(b =>
+      (b.type === 'image' && b.path) || (b.type !== 'image' && String(b.text || '').trim()));
+
+    const body = {
+      title: title,
+      label: label,
+      lede: $('pgLede').value.trim(),
+      tag: $('pgTag').value.trim(),
+      blocks: clean
+    };
+
+    $('pgSave').disabled = true;
+    let error;
+    if (editing) {
+      ({ error } = await sb.from('pages').update(body).eq('id', editing.id));
+    } else {
+      const order = pages.reduce((m, p) => Math.max(m, p.nav_order || 0), 0) + 10;
+      ({ error } = await sb.from('pages').insert([
+        Object.assign({ slug: slug, builtin: false, visible: true, in_nav: true, nav_order: order }, body)
+      ]));
+    }
+    $('pgSave').disabled = false;
+    if (error) return say($('pagesMsg'), 'Could not save the page. Check your internet and try again.', 'err');
+    say($('pagesMsg'), 'Page saved. It is live at /p/' + slug, 'ok');
+    closeEditor();
+    await loadPages();
+  });
+
+
+  /* ================= link buttons =================
+     Every button that points somewhere else: WhatsApp, Instagram, and
+     whatever gets added later. Rows in the links table, grouped by slot. */
+
+  const SLOTS = [
+    { slot: 'footer', title: 'Buttons at the bottom of every page',
+      hint: 'These sit in the footer of all pages. Add as many as you like.' },
+    { slot: 'join',   title: 'The big button on the Join page',
+      hint: 'Only the address is set here. The wording is under Join page below.' }
+  ];
+
+  let links = [];
+
+  async function loadLinks() {
+    const { data, error } = await sb.from('links')
+      .select('id,slot,label,url,visible,sort_order')
+      .order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    if (error) return say($('linksMsg'), 'Could not load the buttons. Check your internet and refresh.', 'err');
+    links = data || [];
+    renderLinks();
+  }
+
+  function renderLinks() {
+    const host = $('linksList');
+    host.innerHTML = '';
+
+    SLOTS.forEach(group => {
+      const mine = links.filter(l => l.slot === group.slot);
+
+      const h = document.createElement('h4');
+      h.className = 'lgrouph';
+      h.textContent = group.title;
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.style.margin = '0 0 12px';
+      hint.textContent = group.hint;
+      host.append(h, hint);
+
+      mine.forEach((l, i) => {
+        const d = document.createElement('div');
+        d.className = 'lrow';
+
+        const arrows = document.createElement('div');
+        arrows.className = 'arrows';
+        const mkA = (glyph, title, fn, dis) => {
+          const x = document.createElement('button');
+          x.type = 'button'; x.textContent = glyph; x.title = title;
+          x.disabled = dis; x.addEventListener('click', fn);
+          return x;
+        };
+        arrows.append(
+          mkA('▲', 'Move up',   () => moveLink(group.slot, i, -1), i === 0),
+          mkA('▼', 'Move down', () => moveLink(group.slot, i, 1),  i === mine.length - 1)
+        );
+
+        const fields = document.createElement('div');
+        fields.className = 'lfields';
+        const lab = document.createElement('input');
+        lab.type = 'text'; lab.value = l.label; lab.placeholder = 'What the button says';
+        const url = document.createElement('input');
+        url.type = 'text'; url.value = l.url; url.placeholder = 'https://...';
+        if (group.slot === 'join') lab.style.display = 'none';   // wording lives in the page copy
+        fields.append(lab, url);
+
+        const commit = async (el, field, prev) => {
+          const v = el.value.trim();
+          if (!v || v === prev) { el.value = prev; return; }
+          const { error } = await sb.from('links').update({ [field]: v }).eq('id', l.id);
+          if (error) { el.value = prev; return say($('linksMsg'), 'Could not save. Check your internet and try again.', 'err'); }
+          l[field] = v;
+          say($('linksMsg'), 'Saved.', 'ok');
+        };
+        lab.addEventListener('change', () => commit(lab, 'label', l.label));
+        url.addEventListener('change', () => commit(url, 'url', l.url));
+
+        const tg = document.createElement('button');
+        tg.type = 'button';
+        tg.textContent = l.visible ? 'ON' : 'OFF';
+        tg.className = 'toggle ' + (l.visible ? 'on' : 'off');
+        tg.addEventListener('click', async () => {
+          const next = !l.visible;
+          const { error } = await sb.from('links').update({ visible: next }).eq('id', l.id);
+          if (error) return say($('linksMsg'), 'Could not save. Check your internet and try again.', 'err');
+          l.visible = next;
+          renderLinks();
+          say($('linksMsg'), '"' + l.label + '" is now ' + (next ? 'showing.' : 'hidden.'), 'ok');
+        });
+
+        const acts = document.createElement('div');
+        acts.className = 'pacts';
+        if (group.slot === 'footer') {
+          const del = document.createElement('button');
+          del.className = 'mini danger'; del.type = 'button'; del.textContent = 'Delete';
+          del.addEventListener('click', async () => {
+            if (!confirm('Delete the "' + l.label + '" button?')) return;
+            const { error } = await sb.from('links').delete().eq('id', l.id);
+            if (error) return say($('linksMsg'), 'Could not delete. Check your internet and try again.', 'err');
+            say($('linksMsg'), 'Button deleted.', 'ok');
+            await loadLinks();
+          });
+          acts.appendChild(del);
+        }
+
+        d.append(arrows, fields, tg, acts);
+        host.appendChild(d);
+      });
+
+      if (!mine.length) {
+        const p = document.createElement('p');
+        p.className = 'hint';
+        p.textContent = 'Nothing here yet.';
+        host.appendChild(p);
+      }
+
+      if (group.slot === 'footer') {
+        const add = document.createElement('button');
+        add.className = 'mini';
+        add.type = 'button';
+        add.textContent = '+ Add a button';
+        add.style.marginTop = '12px';
+        add.addEventListener('click', addLink);
+        host.appendChild(add);
+      }
+    });
+  }
+
+  async function addLink() {
+    const label = prompt('What should the button say?\n\nFor example: Instagram, YouTube, Our WhatsApp group');
+    if (!label || !label.trim()) return;
+    const url = prompt('Where should it go?\n\nPaste the full address, starting with https://');
+    if (!url || !url.trim()) return;
+    if (!/^https?:\/\//i.test(url.trim()))
+      return say($('linksMsg'), 'That address needs to start with https:// so the button works.', 'err');
+    const order = links.filter(l => l.slot === 'footer')
+      .reduce((m, l) => Math.max(m, l.sort_order || 0), 0) + 10;
+    const { error } = await sb.from('links')
+      .insert([{ slot: 'footer', label: label.trim(), url: url.trim(), sort_order: order, visible: true }]);
+    if (error) return say($('linksMsg'), 'Could not add that button. Check your internet and try again.', 'err');
+    say($('linksMsg'), 'Button added.', 'ok');
+    await loadLinks();
+  }
+
+  // reorder within one slot, then renumber that slot cleanly
+  async function moveLink(slot, i, dir) {
+    const mine = links.filter(l => l.slot === slot);
+    const j = i + dir;
+    if (j < 0 || j >= mine.length) return;
+    mine.splice(j, 0, mine.splice(i, 1)[0]);
+    const rows = mine.map((l, k) => ({ id: l.id, slot: l.slot, label: l.label, url: l.url, sort_order: (k + 1) * 10 }));
+    const { error } = await sb.from('links').upsert(rows, { onConflict: 'id' });
+    if (error) return say($('linksMsg'), 'Could not reorder. Check your internet and try again.', 'err');
+    await loadLinks();
+  }
+
 }
 </script>
 

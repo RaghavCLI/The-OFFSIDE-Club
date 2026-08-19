@@ -124,29 +124,6 @@
     countUp(document);
   };
 
-  /* ---------- WhatsApp booking link ---------- */
-  // The HTML ships only the /qr/ link, which contains no phone number, so
-  // anything reading the raw source finds nothing to harvest. The number-format
-  // link is assembled here at runtime because WhatsApp honours a prefilled
-  // ?text= on that format only. Not encryption, just not sitting in the markup.
-  var waBtn = document.querySelector('[data-wa-template]');
-  if (waBtn) {
-    var msg = [
-      'Offside Club, count me in for a game ⚽',
-      '',
-      'Name:',
-      'How many of us:',
-      'Position you will claim to play:',
-      'Preferred day:',
-      'Rough time:',
-      '',
-      'Boots optional. Enthusiasm mandatory.'
-    ].join('\n');
-    try {
-      waBtn.href = 'https://wa.me/' + atob('OTE5NTU3NzQ4NjY1') + '?text=' + encodeURIComponent(msg);
-    } catch (e) { /* keep the QR fallback already in the href */ }
-  }
-
   /* ---------- Gallery lightbox ---------- */
   var grid = document.getElementById('galleryGrid');
   if (grid) {

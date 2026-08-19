@@ -3,6 +3,10 @@
     {
       "source": "/media/:path*",
       "destination": "https://ylgfglaruhlrgkzcvxkj.supabase.co/storage/v1/object/public/media/:path*"
+    },
+    {
+      "source": "/p/:slug",
+      "destination": "/page.html"
     }
   ]
 }

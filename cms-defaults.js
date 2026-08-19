@@ -64,7 +64,7 @@ window.OFFSIDE_DEFAULTS = {
   "join.step3.title": "Pay and turn up",
   "join.step3.body": "Pay directly via UPI and that's it, you're playing. Boots optional. Turning up on time, appreciated.",
   "join.btn": "Message on WhatsApp →",
-  "join.btn.note": "Opens WhatsApp with the message ready. Fill in the blanks and hit send.",
+  "join.btn.note": "Opens the club WhatsApp group. Say hello and tell us when you want to play.",
   "join.member.title": "BECOME A<br>MEMBER",
   "join.member.p": "Not here for one game? Leave your details and you're on the list for all of it: the twice-a-week matches, the tournaments, the screenings, and the group chat that genuinely never sleeps.",
   "join.form.title": "SIGN YOURSELF UP",
@@ -84,6 +84,5 @@ window.OFFSIDE_DEFAULTS = {
   "reg.s3.eyebrow": "The Squad · 7 Players",
   "reg.s3.hint": "All seven, including the captain. Ringers allowed. We won't tell anyone.",
   "reg.btn": "Lock In The Squad →",
-  "reg.note": "One entry per team. No entry fee to register. We'll confirm everything else on WhatsApp.",
-  "join.wa.template": "Offside Club, count me in for a game ⚽\n\nName:\nHow many of us:\nPosition you will claim to play:\nPreferred day:\nRough time:\n\nBoots optional. Enthusiasm mandatory."
+  "reg.note": "One entry per team. No entry fee to register. We'll confirm everything else on WhatsApp."
 };

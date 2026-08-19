@@ -113,6 +113,112 @@ create trigger content_touch
   before update on public.content
   for each row execute function public.touch_updated_at();
 
+-- ------------------------------------------------------------
+-- 5. PAGES
+--    Which pages the site has, what they are called in the nav,
+--    what order they sit in, and whether they are switched on.
+--    Built-in pages map to the .html files that ship with the
+--    site. Custom pages are created from the admin panel and are
+--    served by page.html at /p/<slug>.
+-- ------------------------------------------------------------
+
+create table if not exists public.pages (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text unique not null,      -- 'about', or 'summer-league' for a custom page
+  label       text not null,             -- what the nav link says
+  builtin     boolean not null default false,
+  visible     boolean not null default true,
+  nav_order   int     not null default 0,
+  in_nav      boolean not null default true,
+  title       text default '',           -- custom pages: big heading
+  lede        text default '',           -- custom pages: sentence under it
+  tag         text default '',           -- custom pages: small red line
+  blocks      jsonb   not null default '[]'::jsonb,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists pages_order_idx on public.pages (nav_order, created_at);
+
+alter table public.pages enable row level security;
+
+drop policy if exists "pages readable by everyone" on public.pages;
+create policy "pages readable by everyone"
+  on public.pages for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "pages writable by authenticated" on public.pages;
+create policy "pages writable by authenticated"
+  on public.pages for all
+  to authenticated
+  using (true)
+  with check (true);
+
+drop trigger if exists pages_touch on public.pages;
+create trigger pages_touch
+  before update on public.pages
+  for each row execute function public.touch_updated_at();
+
+-- The five pages that ship as .html files. Inserted once; re-running this
+-- file will not overwrite labels or visibility the admin has since changed.
+insert into public.pages (slug, label, builtin, nav_order) values
+  ('index',         'Home',          true, 10),
+  ('about',         'About',         true, 20),
+  ('gallery',       'Gallery',       true, 30),
+  ('register-team', 'Register Team', true, 40),
+  ('join',          'Join',          true, 50)
+on conflict (slug) do nothing;
+
+-- ------------------------------------------------------------
+-- 6. LINKS
+--    Every button on the site that points somewhere else:
+--    WhatsApp, Instagram, and anything added later. The label,
+--    the address and the order are all editable from the admin
+--    panel, and new ones can be added without touching the HTML.
+--
+--    slot  'footer'  the row of buttons at the bottom of every page
+--          'join'    the big button on the Join page
+-- ------------------------------------------------------------
+
+create table if not exists public.links (
+  id          uuid primary key default gen_random_uuid(),
+  slot        text not null default 'footer',
+  label       text not null,
+  url         text not null,
+  sort_order  int  not null default 0,
+  visible     boolean not null default true,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists links_slot_idx on public.links (slot, sort_order, created_at);
+
+alter table public.links enable row level security;
+
+drop policy if exists "links readable by everyone" on public.links;
+create policy "links readable by everyone"
+  on public.links for select to anon, authenticated using (true);
+
+drop policy if exists "links writable by authenticated" on public.links;
+create policy "links writable by authenticated"
+  on public.links for all to authenticated using (true) with check (true);
+
+drop trigger if exists links_touch on public.links;
+create trigger links_touch
+  before update on public.links
+  for each row execute function public.touch_updated_at();
+
+-- the buttons currently written into the HTML, so the admin panel opens
+-- showing what the site actually says rather than empty boxes
+insert into public.links (slot, label, url, sort_order)
+select * from (values
+  ('footer', 'Join WhatsApp', 'https://chat.whatsapp.com/CTaRtjwTQTb9jP2LODt9ru', 10),
+  ('footer', 'Instagram',     'https://instagram.com/offsideclub.toc',            20),
+  ('join',   'Message on WhatsApp', 'https://chat.whatsapp.com/CTaRtjwTQTb9jP2LODt9ru?s=cl&p=a&ilr=1', 10)
+) as v(slot, label, url, sort_order)
+where not exists (select 1 from public.links);
+
 -- ============================================================
 --  AFTER RUNNING THIS:
 --  1. Authentication > Users > "Add user" -> create your admin
