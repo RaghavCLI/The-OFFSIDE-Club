@@ -391,12 +391,21 @@
       host.appendChild(frag);
     });
 
-    // single buttons that live inside the page, addressed by slot
+    /* Single buttons that live inside a page, addressed by slot. These look
+       at every row rather than just the visible ones, because switching one
+       off has to take the button off the page: unlike the footer there is no
+       list to leave out of. */
     document.querySelectorAll('[data-link-slot]').forEach(function (el) {
       var slot = el.getAttribute('data-link-slot');
       var row = null;
-      visible.forEach(function (l) { if (l.slot === slot && !row) row = l; });
+      rows.forEach(function (l) { if (l.slot === slot && !row) row = l; });
       if (!row) return;
+      if (!row.visible) {
+        // drop the row that holds it, so no empty gap is left behind
+        var holder = el.closest('.btn-row');
+        (holder || el).remove();
+        return;
+      }
       el.href = safeHref(row.url);
       if (/^https?:/i.test(el.getAttribute('href') || '')) {
         el.target = '_blank';

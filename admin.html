@@ -1208,8 +1208,14 @@ if (!ready) {
   const SLOTS = [
     { slot: 'footer', title: 'Buttons at the bottom of every page',
       hint: 'These sit in the footer of all pages. Add as many as you like.' },
-    { slot: 'join',   title: 'The big button on the Join page',
-      hint: 'Only the address is set here. The wording is under Join page below.' }
+    { slot: 'join', addressOnly: true, title: 'Join page: the big WhatsApp button',
+      hint: 'Where it goes. The wording is under Join page below.' },
+    { slot: 'home-tournament', addressOnly: true, title: 'Home page: the tournament button',
+      hint: 'The button under the tournament details. Wording is under Home page below.' },
+    { slot: 'home-story', addressOnly: true, title: 'Home page: the button under the three boxes',
+      hint: 'Wording is under Home page below.' },
+    { slot: 'about-join', addressOnly: true, title: 'About page: the button at the bottom',
+      hint: 'Wording is under About page below.' }
   ];
 
   let links = [];
@@ -1287,7 +1293,7 @@ if (!ready) {
         lab.type = 'text'; lab.value = l.label; lab.placeholder = 'What the button says';
         const url = document.createElement('input');
         url.type = 'text'; url.value = l.url; url.placeholder = 'https://...';
-        if (group.slot === 'join') lab.style.display = 'none';   // wording lives in the page copy
+        if (group.addressOnly) lab.style.display = 'none';   // wording lives in the page copy
         const pick = platformSelect(l);
         fields.append(lab, url, pick);
 
