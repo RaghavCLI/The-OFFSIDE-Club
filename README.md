@@ -1,52 +1,114 @@
 # The Offside Club Website
 
-Five pages: Home, About, Gallery, Register Team, Join. Plain HTML/CSS/JS, no build step, no dependencies.
+Plain HTML, CSS and JavaScript. No build step, no dependencies, nothing to
+install. The words, pictures, pages and buttons are all editable from the admin
+panel at `/admin.html`, without touching any of these files.
+
+Live at **https://offside-club.vercel.app**
 
 ```
 index.html          home
 about.html          the story
-gallery.html        photos + upload panel
+gallery.html        photos
 register-team.html  tournament team entry form
 join.html           booking steps + membership form
+page.html           renders every page you create yourself, at /p/<name>
+admin.html          the admin panel
+
 style.css           all styling
 app.js              nav, scroll animations, stat counter, gallery lightbox
-pitch.svg           football-pitch background behind every page header
-photos/             your images live here
+cms.js              loads your edits and puts them on the page
+cms-config.js       the Supabase address and public key
+cms-defaults.js     the wording written into the pages, so the admin panel
+                    opens showing real copy instead of empty boxes
+supabase-schema.sql database setup, run once
+vercel.json         serves photos from our own address, and /p/ pages
+_redirects          the same two rules, for Netlify
+photos/             the pictures that ship with the site
 ```
 
-## Get it live in 2 minutes (easiest option)
+## The admin panel
 
-1. Go to **https://app.netlify.com/drop**
-2. Drag this whole folder (the one with `index.html` in it) into the browser window
-3. You'll get a live URL instantly, no account needed for the first deploy
-4. To keep that URL permanently and be able to update it later, create a free Netlify account and claim the site (it'll prompt you)
+Go to **/admin.html** and sign in. There is no sign-up: only your account can
+make changes.
 
-## Alternative: GitHub Pages
+Every box already contains what the website currently says. Change the boxes
+you want, press **Save changes** at the bottom, and anything you did not touch
+stays exactly as it was. Every box has a **Put back** button that restores the
+original wording.
 
-1. Create a free GitHub account if you don't have one
-2. Create a new repository, upload all these files into it
-3. Go to the repo's Settings → Pages → set source to the main branch
-4. GitHub gives you a live URL within a minute or two
+The panel has these sections:
 
-## Things you can still customise
+**Pages** — switch any page on or off, rename what it says in the menu, and
+change the order. Switching a page off removes it from the menu everywhere, and
+anyone opening its old link lands on the home page instead. Turn **Register
+Team** off once a tournament is over, and back on for the next one.
 
-**1. The header background**
-- Both forms are already wired to Formspree (`mykranqr`). Submissions arrive in that inbox.
-- Every page header currently shows the pitch-markings graphic (`pitch.svg`).
-- To use a real photo instead, drop one into `/photos` named `hero-bg.jpg`. It layers on top automatically, darkened so text stays readable. No code change needed.
+You can also create new pages here. Give the page a title and build it from
+headings, paragraphs, pictures and buttons. It gets its own address at
+`/p/<name>` and appears in the menu.
 
-**2. Adding photos to the gallery**
-- Drop your image files into the `/photos` folder
-- Open `gallery.html`, find the `const photos = [...]` list near the bottom, and add one line per photo, e.g.:
-  `{ src: "photos/matchday-1.jpg", caption: "First game" },`
-- Save and re-upload/redeploy
+Two guardrails: the home page cannot be switched off, and the five pages that
+came with the site can be hidden but not deleted. Pages you create yourself can
+be deleted.
 
-**3. The gallery upload button**
-- The "Upload Photos" button currently points at the WhatsApp group.
-- For proper drag-and-drop uploads, make a shared Google Photos album (album → Share → Get link → allow others to add photos), then paste that link into the `href` marked with a `SETUP:` comment in `gallery.html`.
-- Note: the "Preview Mine" button shows photos in the grid on that visitor's device only. A static site has no server, so it cannot receive real uploads. The shared album is what makes them public.
+**Buttons and links** — every button that sends someone somewhere else:
+WhatsApp, Instagram, and whatever you add later. Change the wording, change the
+address, switch one off, reorder them, or add a new one. Changes save as soon
+as you click away from a box.
+
+**Main pictures** — the background behind the heading at the top of every page,
+and the tournament poster on the home page.
+
+**Gallery photos** — drag photos in or tap to pick them. Big photos from a phone
+are shrunk automatically so the site stays fast. Each one can have a caption,
+and can be deleted.
+
+**Home page / About page / Gallery page / Join page / Register team page** — all
+the wording on each page. The Register team section also has a control for how
+many player boxes the team form shows.
+
+## Setting it up from scratch
+
+Only needed if you are rebuilding this on a new Supabase project.
+
+1. Create a Supabase project.
+2. **SQL Editor > New query**, paste all of `supabase-schema.sql`, run it. It is
+   safe to run more than once.
+3. Copy your **Project URL** and **anon key** from *Project Settings > API* into
+   `cms-config.js`. Both are public by design and safe to ship in the browser;
+   what protects the data is the security set up by the SQL. Never put the
+   service_role key or an `sbp_` token in that file.
+4. **Authentication > Users > Add user** — create your admin email and password,
+   and tick *Auto Confirm User*.
+5. **Authentication > Providers > Email** — turn **off** *Enable sign ups*, so
+   nobody can register themselves an admin account.
+6. Open `/admin.html` and sign in.
+
+## Publishing changes
+
+The site deploys to Vercel from this repository. Editing text, pictures, pages
+or buttons in the admin panel goes live on its own and needs no redeploy — only
+changes to these files do.
+
+## How it works
+
+Everything the admin panel saves is an **override, never a dependency**. If
+Supabase is unreachable, paused or slow, every page keeps the wording, menu and
+buttons written into its own HTML. The site cannot go blank because of it. The
+one exception is a page you created yourself, which has nothing else to show, so
+it sends the visitor to the home page instead.
+
+Worth knowing: switching a page off is a content decision, not a lock. The file
+still exists on the server and the redirect happens in the browser. It is the
+right tool for taking a page down, not for hiding something private.
 
 ## Notes
 
-- Everything degrades safely without JavaScript: the pages render fully, only the animations and lightbox are skipped.
-- Animations are disabled automatically for visitors who have "reduce motion" turned on.
+- The two forms go to Formspree (`mykranqr`). Submissions arrive in that inbox.
+- Everything works without JavaScript: the pages render fully, only the
+  animations and the photo viewer are skipped.
+- Animations are switched off automatically for visitors who have "reduce
+  motion" turned on.
+- Gallery photos are served from this site's own address rather than the storage
+  URL, and download as `offside-club-01.jpg` rather than a random filename.
