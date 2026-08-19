@@ -212,6 +212,61 @@
     .lrow { grid-template-columns: auto 1fr; row-gap: 8px; }
     .lrow .toggle, .lrow .pacts { grid-column: 2; justify-self: start; }
   }
+  /* ---- in-page confirm, instead of the browser's own box ---- */
+  .modal {
+    position: fixed; inset: 0; z-index: 500; display: flex;
+    align-items: center; justify-content: center; padding: 22px;
+    background: rgba(6,6,6,0.72); backdrop-filter: blur(3px);
+  }
+  .modal[hidden] { display: none; }
+  .modal-box {
+    width: 100%; max-width: 420px; background: var(--card);
+    border: 1px solid var(--border); border-left: 3px solid var(--red);
+    border-radius: 11px; padding: 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  .modal-box h3 {
+    font-family: var(--sans); font-size: 13px; letter-spacing: 1.4px;
+    text-transform: uppercase; color: var(--chalk); margin: 0 0 10px;
+  }
+  .modal-box p { margin: 0; font-size: 15px; color: var(--steel); max-width: none; }
+  .modal-acts { display: flex; gap: 10px; margin-top: 22px; justify-content: flex-end; }
+
+  /* ---- icon preview + picker ---- */
+  .lmark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0;
+    border: 1px solid var(--border); background: #0d0d0d;
+    color: var(--chalk); font-size: 19px; line-height: 0;
+  }
+  .picon {
+    background: #0d0d0d; border: 1px solid var(--border); border-radius: 5px;
+    padding: 7px 9px; color: var(--steel); font-family: var(--sans);
+    font-size: 11px; width: 100%; cursor: pointer;
+  }
+  .picon:focus { outline: none; border-color: var(--green); }
+
+  .addlink {
+    border: 1px solid var(--green); border-radius: 10px;
+    background: rgba(31,174,74,0.05); padding: 20px; margin-top: 14px;
+  }
+  .addlink h4 {
+    margin: 0 0 14px; font-family: var(--sans); font-size: 12px;
+    letter-spacing: 1.4px; text-transform: uppercase; color: var(--chalk);
+  }
+  .addlink-acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .picker { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pchip {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    padding: 7px 11px; border-radius: 999px; font-size: 16px; line-height: 0;
+    border: 1px solid var(--border); background: #0d0d0d; color: var(--steel);
+  }
+  .pchip span {
+    font-family: var(--sans); font-size: 10px; letter-spacing: 0.6px;
+    text-transform: uppercase; line-height: 1;
+  }
+  .pchip:hover { color: var(--chalk); border-color: #3a3a3a; }
+  .pchip.on { color: var(--ink); background: var(--green); border-color: var(--green); }
   .imgrow { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; margin-bottom: 20px; }
   .imgrow img { width: 100%; border-radius: 7px; display: block; border: 1px solid var(--border); }
   @media (max-width: 560px) { .imgrow { grid-template-columns: 1fr; } }
@@ -386,8 +441,20 @@
 
 </div>
 
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="modal-acts">
+      <button type="button" class="mini" id="modalNo">Cancel</button>
+      <button type="button" class="btn solid" id="modalYes">Yes</button>
+    </div>
+  </div>
+</div>
+
 <script src="cms-config.js"></script>
 <script src="cms-defaults.js"></script>
+<script src="icons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ------------------------------------------------------------------
@@ -518,6 +585,33 @@ if (!ready) {
     el.textContent = text;
     el.className = 'msg show ' + (kind || '');
     if (kind === 'ok') setTimeout(() => { el.className = 'msg'; }, 4000);
+  }
+
+  /* A confirm box that belongs to the page. The browser's own confirm() is
+     ugly, and Chrome now flags a site that leans on it as suspicious. */
+  function ask(title, body, yesLabel) {
+    return new Promise(resolve => {
+      const m = $('modal');
+      $('modalTitle').textContent = title;
+      $('modalBody').textContent = body;
+      $('modalYes').textContent = yesLabel || 'Yes';
+      m.hidden = false;
+      $('modalYes').focus();
+
+      const done = answer => {
+        m.hidden = true;
+        $('modalYes').onclick = null;
+        $('modalNo').onclick = null;
+        document.removeEventListener('keydown', onKey);
+        m.onclick = null;
+        resolve(answer);
+      };
+      const onKey = e => { if (e.key === 'Escape') done(false); };
+      $('modalYes').onclick = () => done(true);
+      $('modalNo').onclick = () => done(false);
+      m.onclick = e => { if (e.target === m) done(false); };
+      document.addEventListener('keydown', onKey);
+    });
   }
 
   /* ---------- auth ---------- */
@@ -776,7 +870,7 @@ if (!ready) {
         say($('uploadMsg'), error ? error.message : 'Caption saved.', error ? 'err' : 'ok');
       });
       d.querySelector('[data-act=del]').addEventListener('click', async () => {
-        if (!confirm('Remove this photo from the website?')) return;
+        if (!await ask('Remove this photo?', 'It will be taken off the gallery for good.', 'Remove it')) return;
         await sb.storage.from('media').remove([p.path]);
         const { error } = await sb.from('photos').delete().eq('id', p.id);
         if (error) return say($('uploadMsg'), error.message, 'err');
@@ -891,7 +985,9 @@ if (!ready) {
 
   async function togglePage(pg) {
     const next = !pg.visible;
-    if (!next && !confirm('Switch "' + pg.label + '" off?\n\nIt disappears from the menu and anyone opening its link goes to the home page instead. You can switch it back on any time.')) return;
+    if (!next && !await ask('Switch this page off?',
+        '"' + pg.label + '" disappears from the menu, and anyone opening its link lands on the home page instead. You can switch it back on any time.',
+        'Switch it off')) return;
     if (await patchPage(pg, { visible: next })) {
       renderPages();
       say($('pagesMsg'), '"' + pg.label + '" is now ' + (next ? 'on the website.' : 'switched off.'), 'ok');
@@ -912,7 +1008,9 @@ if (!ready) {
   }
 
   async function deletePage(pg) {
-    if (!confirm('Delete the page "' + pg.label + '" for good?\n\nThis cannot be undone.')) return;
+    if (!await ask('Delete this page?',
+        'The page "' + pg.label + '" and everything on it will be gone for good. This cannot be undone.',
+        'Delete it')) return;
     const { error } = await sb.from('pages').delete().eq('id', pg.id);
     if (error) return say($('pagesMsg'), 'Could not delete. Check your internet and try again.', 'err');
     if (editing && editing.id === pg.id) closeEditor();
@@ -1103,7 +1201,9 @@ if (!ready) {
 
   /* ================= link buttons =================
      Every button that points somewhere else: WhatsApp, Instagram, and
-     whatever gets added later. Rows in the links table, grouped by slot. */
+     whatever gets added later. Rows in the links table, grouped by slot.
+     Each one carries a platform mark, worked out from the address unless
+     it is set by hand. */
 
   const SLOTS = [
     { slot: 'footer', title: 'Buttons at the bottom of every page',
@@ -1114,13 +1214,33 @@ if (!ready) {
 
   let links = [];
 
+  const iconFor = row => (window.OffsideIcons ? window.OffsideIcons.forLink(row) : '');
+
   async function loadLinks() {
     const { data, error } = await sb.from('links')
-      .select('id,slot,label,url,visible,sort_order')
+      .select('id,slot,label,url,platform,visible,sort_order')
       .order('sort_order', { ascending: true }).order('created_at', { ascending: true });
     if (error) return say($('linksMsg'), 'Could not load the buttons. Check your internet and refresh.', 'err');
     links = data || [];
     renderLinks();
+  }
+
+  // the picker: "work it out" plus one entry per platform we can draw
+  function platformSelect(row) {
+    const sel = document.createElement('select');
+    sel.className = 'picon';
+    const auto = document.createElement('option');
+    auto.value = 'auto';
+    auto.textContent = 'Icon: work it out from the address';
+    sel.appendChild(auto);
+    (window.OffsideIcons ? window.OffsideIcons.list : []).forEach(pf => {
+      const o = document.createElement('option');
+      o.value = pf.id;
+      o.textContent = 'Icon: ' + pf.name;
+      sel.appendChild(o);
+    });
+    sel.value = row.platform || 'auto';
+    return sel;
   }
 
   function renderLinks() {
@@ -1156,6 +1276,11 @@ if (!ready) {
           mkA('▼', 'Move down', () => moveLink(group.slot, i, 1),  i === mine.length - 1)
         );
 
+        // live preview of the mark that will show on the website
+        const mark = document.createElement('span');
+        mark.className = 'lmark';
+        mark.innerHTML = iconFor(l);
+
         const fields = document.createElement('div');
         fields.className = 'lfields';
         const lab = document.createElement('input');
@@ -1163,7 +1288,8 @@ if (!ready) {
         const url = document.createElement('input');
         url.type = 'text'; url.value = l.url; url.placeholder = 'https://...';
         if (group.slot === 'join') lab.style.display = 'none';   // wording lives in the page copy
-        fields.append(lab, url);
+        const pick = platformSelect(l);
+        fields.append(lab, url, pick);
 
         const commit = async (el, field, prev) => {
           const v = el.value.trim();
@@ -1171,10 +1297,19 @@ if (!ready) {
           const { error } = await sb.from('links').update({ [field]: v }).eq('id', l.id);
           if (error) { el.value = prev; return say($('linksMsg'), 'Could not save. Check your internet and try again.', 'err'); }
           l[field] = v;
+          if (field === 'url') mark.innerHTML = iconFor(l);   // address changed, mark may change
           say($('linksMsg'), 'Saved.', 'ok');
         };
         lab.addEventListener('change', () => commit(lab, 'label', l.label));
         url.addEventListener('change', () => commit(url, 'url', l.url));
+        pick.addEventListener('change', async () => {
+          const v = pick.value === 'auto' ? null : pick.value;
+          const { error } = await sb.from('links').update({ platform: v }).eq('id', l.id);
+          if (error) { pick.value = l.platform || 'auto'; return say($('linksMsg'), 'Could not save. Check your internet and try again.', 'err'); }
+          l.platform = v;
+          mark.innerHTML = iconFor(l);
+          say($('linksMsg'), 'Icon saved.', 'ok');
+        });
 
         const tg = document.createElement('button');
         tg.type = 'button';
@@ -1195,7 +1330,10 @@ if (!ready) {
           const del = document.createElement('button');
           del.className = 'mini danger'; del.type = 'button'; del.textContent = 'Delete';
           del.addEventListener('click', async () => {
-            if (!confirm('Delete the "' + l.label + '" button?')) return;
+            const ok = await ask('Delete this button?',
+              'The "' + l.label + '" button will be removed from the bottom of every page.',
+              'Delete it');
+            if (!ok) return;
             const { error } = await sb.from('links').delete().eq('id', l.id);
             if (error) return say($('linksMsg'), 'Could not delete. Check your internet and try again.', 'err');
             say($('linksMsg'), 'Button deleted.', 'ok');
@@ -1204,7 +1342,7 @@ if (!ready) {
           acts.appendChild(del);
         }
 
-        d.append(arrows, fields, tg, acts);
+        d.append(arrows, mark, fields, tg, acts);
         host.appendChild(d);
       });
 
@@ -1221,24 +1359,88 @@ if (!ready) {
         add.type = 'button';
         add.textContent = '+ Add a button';
         add.style.marginTop = '12px';
-        add.addEventListener('click', addLink);
+        add.addEventListener('click', () => openAddLink());
         host.appendChild(add);
+        host.appendChild(buildAddForm());
       }
     });
   }
 
-  async function addLink() {
-    const label = prompt('What should the button say?\n\nFor example: Instagram, YouTube, Our WhatsApp group');
-    if (!label || !label.trim()) return;
-    const url = prompt('Where should it go?\n\nPaste the full address, starting with https://');
-    if (!url || !url.trim()) return;
-    if (!/^https?:\/\//i.test(url.trim()))
-      return say($('linksMsg'), 'That address needs to start with https:// so the button works.', 'err');
+  /* ---------- adding a button, in the page rather than a browser box ---------- */
+
+  let addForm = null;
+
+  function buildAddForm() {
+    const box = document.createElement('div');
+    box.className = 'addlink';
+    box.id = 'addLinkBox';
+    box.style.display = 'none';
+    box.innerHTML =
+      '<h4>New button</h4>' +
+      '<div class="f"><label>What the button says</label>' +
+      '<input type="text" id="alLabel" placeholder="Instagram"></div>' +
+      '<div class="f"><label>Where it goes</label>' +
+      '<input type="text" id="alUrl" placeholder="https://instagram.com/yourname"></div>' +
+      '<div class="f"><label>Icon</label><div class="picker" id="alPicker"></div></div>' +
+      '<div class="addlink-acts">' +
+      '<button type="button" class="btn solid" id="alSave">Add the button</button>' +
+      '<button type="button" class="mini" id="alCancel">Cancel</button></div>';
+    addForm = box;
+    return box;
+  }
+
+  let alPlatform = 'auto';
+
+  function paintPicker() {
+    const host = $('alPicker');
+    if (!host) return;
+    host.innerHTML = '';
+    const url = ($('alUrl') || {}).value || '';
+    const opts = [{ id: 'auto', name: 'Work it out' }]
+      .concat(window.OffsideIcons ? window.OffsideIcons.list : []);
+    opts.forEach(pf => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pchip' + (alPlatform === pf.id ? ' on' : '');
+      b.title = pf.name;
+      const shown = pf.id === 'auto' ? (window.OffsideIcons ? window.OffsideIcons.detect(url) : 'link') : pf.id;
+      b.innerHTML = (window.OffsideIcons ? window.OffsideIcons.svg(shown) : '') +
+                    '<span>' + (pf.id === 'auto' ? 'Auto' : pf.name) + '</span>';
+      b.addEventListener('click', () => { alPlatform = pf.id; paintPicker(); });
+      host.appendChild(b);
+    });
+  }
+
+  function openAddLink() {
+    const box = $('addLinkBox');
+    if (!box) return;
+    alPlatform = 'auto';
+    $('alLabel').value = '';
+    $('alUrl').value = '';
+    box.style.display = 'block';
+    paintPicker();
+    $('alUrl').addEventListener('input', paintPicker);
+    $('alCancel').onclick = () => { box.style.display = 'none'; };
+    $('alSave').onclick = saveNewLink;
+    $('alLabel').focus();
+  }
+
+  async function saveNewLink() {
+    const label = $('alLabel').value.trim();
+    const url = $('alUrl').value.trim();
+    if (!label) return say($('linksMsg'), 'Give the button some wording first.', 'err');
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(url))
+      return say($('linksMsg'), 'The address needs to start with https:// so the button works.', 'err');
     const order = links.filter(l => l.slot === 'footer')
       .reduce((m, l) => Math.max(m, l.sort_order || 0), 0) + 10;
-    const { error } = await sb.from('links')
-      .insert([{ slot: 'footer', label: label.trim(), url: url.trim(), sort_order: order, visible: true }]);
+    $('alSave').disabled = true;
+    const { error } = await sb.from('links').insert([{
+      slot: 'footer', label, url, sort_order: order, visible: true,
+      platform: alPlatform === 'auto' ? null : alPlatform
+    }]);
+    $('alSave').disabled = false;
     if (error) return say($('linksMsg'), 'Could not add that button. Check your internet and try again.', 'err');
+    $('addLinkBox').style.display = 'none';
     say($('linksMsg'), 'Button added.', 'ok');
     await loadLinks();
   }

@@ -539,3 +539,9 @@ footer { padding-top: 48px; padding-bottom: 64px; border-top: 1px solid var(--bo
   .display[data-reveal] { transform: skewX(-6deg); }
   .rule[data-reveal] .bar { width: 64px; }
 }
+
+/* Platform mark inside a link button. Sized off the button's own text so it
+   scales with it, and inherits colour so hover states need no extra rules. */
+.btn-icon { display: inline-flex; align-items: center; gap: 9px; }
+.btn-icon .bi { display: inline-flex; font-size: 1.15em; line-height: 0; }
+.btn-icon .bi svg { display: block; }

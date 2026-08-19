@@ -370,8 +370,16 @@
       var frag = document.createDocumentFragment();
       mine.forEach(function (l) {
         var a = document.createElement('a');
-        a.className = 'btn';
-        a.textContent = l.label;          // textContent, never innerHTML
+        a.className = 'btn btn-icon';
+        // The mark is ours, so it is safe as markup. The label is not, and
+        // goes in as a text node beside it.
+        if (window.OffsideIcons) {
+          var ic = document.createElement('span');
+          ic.className = 'bi';
+          ic.innerHTML = window.OffsideIcons.forLink(l);
+          a.appendChild(ic);
+        }
+        a.appendChild(document.createTextNode(l.label));
         a.href = safeHref(l.url);
         if (/^https?:/i.test(a.getAttribute('href') || '')) {
           a.target = '_blank';
@@ -417,7 +425,7 @@
       if (document.getElementById('customPage')) location.replace('/');
     });
 
-  api('links?select=slot,label,url,visible,sort_order&order=sort_order.asc,created_at.asc')
+  api('links?select=slot,label,url,platform,visible,sort_order&order=sort_order.asc,created_at.asc')
     .then(applyLinks)
     .catch(function () { /* keep the buttons already written into the footer */ });
 
