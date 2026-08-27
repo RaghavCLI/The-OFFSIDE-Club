@@ -536,12 +536,6 @@ const FIELDS = [
     ['reg.tag','Small red line at the bottom'],
     ['reg.form.title','Title on the form box'],
     ['reg.form.p','Text under the form title', 'area'],
-    ['reg.s1.eyebrow','Team name section: label'],
-    ['reg.s1.hint','Team name section: note', 'area'],
-    ['reg.s2.eyebrow','Captain section: label'],
-    ['reg.s2.hint','Captain section: note', 'area'],
-    ['reg.s3.eyebrow','Squad section: label'],
-    ['reg.s3.hint','Squad section: note', 'area'],
     ['reg.btn','Words on the submit button'],
     ['reg.note','Small note under the submit button', 'area'],
   ]},
@@ -636,7 +630,7 @@ if (!ready) {
     buildFields();
     await loadPages();
     await loadLinks();
-    wireSquad();
+    wireRegBuilder();
     await loadContent();
     await loadPhotos();
   }
@@ -657,7 +651,7 @@ if (!ready) {
       }).join('');
       // the player-box control belongs with the team form, so it sits at the
       // top of that group rather than in a section of its own
-      const extra = g.group === 'Register team page' ? SQUAD_CONTROL : '';
+      const extra = g.group === 'Register team page' ? REG_BUILDER : '';
       d.innerHTML = `<summary>${g.group}</summary><div class="group-body">${extra}${rows}</div>`;
       host.appendChild(d);
     });
@@ -706,7 +700,7 @@ if (!ready) {
     });
     if (dbValues['img.hero'])   $('prevHero').src   = mediaUrl(dbValues['img.hero']);
     if (dbValues['img.poster']) $('prevPoster').src = mediaUrl(dbValues['img.poster']);
-    showSquad();
+    loadRegSpec();
     countChanges();
   }
 
@@ -778,42 +772,6 @@ if (!ready) {
   }
   wireImage('heroBtn', 'heroFile', 'prevHero', 'img.hero', 'heroReset', 1600);
   wireImage('posterBtn', 'posterFile', 'prevPoster', 'img.poster', 'posterReset', 1200);
-
-  /* ---------- number of player boxes ---------- */
-  const SQUAD_CONTROL = `
-    <div class="squadbox">
-      <b>How many player boxes on this form</b>
-      <p class="hint" style="margin:0 0 14px;">Teams type one name per box. Saves as soon as you tap.</p>
-      <div class="stepper">
-        <button type="button" class="mini" id="squadMinus" title="Remove a box">&minus;</button>
-        <div class="stepval"><span id="squadCount">7</span><small>boxes</small></div>
-        <button type="button" class="mini" id="squadPlus" title="Add a box">+</button>
-      </div>
-    </div>`;
-  const SQUAD_DEFAULT = 7;
-  function showSquad() {
-    const n = parseInt(dbValues['reg.squad.count'], 10);
-    $('squadCount').textContent = (!n || isNaN(n)) ? SQUAD_DEFAULT : n;
-  }
-  async function setSquad(delta) {
-    const now = parseInt($('squadCount').textContent, 10) || SQUAD_DEFAULT;
-    const next = Math.max(1, Math.min(20, now + delta));
-    if (next === now) return;
-    $('squadCount').textContent = next;
-    const { error } = await sb.from('content')
-      .upsert([{ key: 'reg.squad.count', value: String(next) }], { onConflict: 'key' });
-    if (error) {
-      $('squadCount').textContent = now;
-      return say($('globalMsg'), 'Could not save. Check your internet and try again.', 'err');
-    }
-    dbValues['reg.squad.count'] = String(next);
-    say($('globalMsg'), 'Team form now has ' + next + ' player boxes.', 'ok');
-  }
-  // the control is created by buildFields(), so wire it up after that runs
-  function wireSquad() {
-    $('squadMinus').addEventListener('click', () => setSquad(-1));
-    $('squadPlus').addEventListener('click', () => setSquad(1));
-  }
 
   /* ---------- gallery ---------- */
   $('drop').addEventListener('click', () => $('galleryFiles').click());
@@ -1461,6 +1419,233 @@ if (!ready) {
     const { error } = await sb.from('links').upsert(rows, { onConflict: 'id' });
     if (error) return say($('linksMsg'), 'Could not reorder. Check your internet and try again.', 'err');
     await loadLinks();
+  }
+
+
+  /* ================= the registration form =================
+     What that page asks people for. Saved as one list under
+     reg.form.spec, which cms.js turns into the real form, so fields can be
+     added, renamed and reordered here without anyone touching the HTML. */
+
+  const REG_KEY = 'reg.form.spec';
+
+  const PRESETS = {
+    solo: [
+      { kind: 'section', label: 'The One Man Army', hint: 'Your name goes here.' },
+      { kind: 'field', label: 'Player Name', name: 'player_name', type: 'text', placeholder: 'Full name', required: true },
+      { kind: 'section', label: 'How We Reach You', hint: 'WhatsApp for the fixture, Instagram so we can tag you.' },
+      { kind: 'field', label: 'WhatsApp Number', name: 'whatsapp', type: 'tel', placeholder: '10-digit number', required: true },
+      { kind: 'field', label: 'Instagram Handle', name: 'instagram', type: 'text', placeholder: '@yourhandle', required: true }
+    ],
+    team: [
+      { kind: 'section', label: 'The Team', hint: 'This is the name that goes on the fixture list. Choose wisely.' },
+      { kind: 'field', label: 'Team Name', name: 'team_name', type: 'text', placeholder: 'Something you can shout from the sideline', required: true, badge: '★' },
+      { kind: 'section', label: 'The Captain', hint: 'Someone has to answer the phone and take the blame. That is the job.' },
+      { kind: 'field', label: "Captain's Name", name: 'captain_name', type: 'text', placeholder: 'The one who organises everyone', required: true, badge: 'C' },
+      { kind: 'field', label: "Captain's WhatsApp", name: 'captain_whatsapp', type: 'tel', placeholder: '10-digit number', required: true, badge: '#' },
+      { kind: 'section', label: 'The Squad', hint: 'Everyone, including the captain. Ringers allowed. We will not tell anyone.' },
+      { kind: 'squad', label: 'Player', count: 7, placeholder: 'Full name', required: true }
+    ]
+  };
+
+  const REG_BUILDER = `
+    <div class="squadbox">
+      <b>What this form asks for</b>
+      <p class="hint" style="margin:0 0 14px;">The boxes people fill in on that page. Start from one of the two setups, then change anything you like. Press <b>Save the form</b> when you are done.</p>
+      <div class="addblk">
+        <button type="button" class="mini" data-preset="solo">Use the 1v1 setup</button>
+        <button type="button" class="mini" data-preset="team">Use the team-sheet setup</button>
+      </div>
+      <div id="regList"></div>
+      <div class="addblk">
+        <button type="button" class="mini" data-addreg="section">+ Heading</button>
+        <button type="button" class="mini" data-addreg="field">+ Box to fill in</button>
+        <button type="button" class="mini" data-addreg="squad">+ List of players</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+        <button type="button" class="btn solid" id="regSave" style="min-width:170px;">Save the form</button>
+        <span class="count" id="regCount"></span>
+      </div>
+    </div>`;
+
+  let regSpec = [];
+
+  function loadRegSpec() {
+    let raw = dbValues[REG_KEY];
+    try { regSpec = raw ? JSON.parse(raw) : PRESETS.solo.slice(); }
+    catch (e) { regSpec = PRESETS.solo.slice(); }
+    if (!Array.isArray(regSpec)) regSpec = PRESETS.solo.slice();
+    renderRegSpec();
+  }
+
+  // a name Formspree can use: letters, numbers and underscores
+  const fieldName = s => String(s || '').toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'field';
+
+  function renderRegSpec() {
+    const host = $('regList');
+    if (!host) return;
+    host.innerHTML = '';
+    const NAMES = { section: 'Heading', field: 'Box to fill in', squad: 'List of players' };
+
+    regSpec.forEach((item, i) => {
+      const d = document.createElement('div');
+      d.className = 'blk';
+
+      const head = document.createElement('div');
+      head.className = 'blk-head';
+      const nm = document.createElement('b');
+      nm.textContent = NAMES[item.kind] || item.kind;
+      const grp = document.createElement('div');
+      grp.className = 'grp';
+      head.append(nm, grp);
+      d.appendChild(head);
+
+      const mk = (txt, title, fn, danger, dis) => {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'mini' + (danger ? ' danger' : '');
+        x.textContent = txt; x.title = title; x.disabled = !!dis;
+        x.addEventListener('click', fn);
+        return x;
+      };
+      grp.append(
+        mk('▲', 'Move up', () => { regSpec.splice(i - 1, 0, regSpec.splice(i, 1)[0]); renderRegSpec(); }, false, i === 0),
+        mk('▼', 'Move down', () => { regSpec.splice(i + 1, 0, regSpec.splice(i, 1)[0]); renderRegSpec(); }, false, i === regSpec.length - 1),
+        mk('✕', 'Remove', () => { regSpec.splice(i, 1); renderRegSpec(); }, true)
+      );
+
+      const text = (val, ph, on) => {
+        const t = document.createElement('input');
+        t.type = 'text'; t.value = val || ''; t.placeholder = ph;
+        t.addEventListener('input', () => { on(t.value); markReg(); });
+        return t;
+      };
+
+      if (item.kind === 'section') {
+        d.append(
+          text(item.label, 'Heading, e.g. The One Man Army', v => item.label = v),
+          text(item.hint, 'Small note under it (optional)', v => item.hint = v)
+        );
+
+      } else if (item.kind === 'field') {
+        d.appendChild(text(item.label, 'What the box is called, e.g. WhatsApp Number', v => {
+          item.label = v;
+          if (!item._named) item.name = fieldName(v);   // follows the label until edited
+        }));
+        d.appendChild(text(item.placeholder, 'Faint example text inside the box (optional)', v => item.placeholder = v));
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+
+        const type = document.createElement('select');
+        type.className = 'picon';
+        type.style.width = 'auto';
+        [['text', 'Any text'], ['tel', 'Phone number'], ['email', 'Email address']].forEach(([v, n]) => {
+          const o = document.createElement('option');
+          o.value = v; o.textContent = n;
+          type.appendChild(o);
+        });
+        type.value = item.type || 'text';
+        type.addEventListener('change', () => { item.type = type.value; markReg(); });
+
+        const req = document.createElement('button');
+        req.type = 'button';
+        const paintReq = () => {
+          req.textContent = item.required ? 'MUST FILL IN' : 'OPTIONAL';
+          req.className = 'toggle ' + (item.required ? 'on' : 'off');
+        };
+        paintReq();
+        req.addEventListener('click', () => { item.required = !item.required; paintReq(); markReg(); });
+
+        row.append(type, req);
+        d.appendChild(row);
+
+      } else if (item.kind === 'squad') {
+        d.appendChild(text(item.label, 'What each box is called, e.g. Player', v => item.label = v));
+        const row = document.createElement('div');
+        row.className = 'stepper';
+        const val = document.createElement('div');
+        val.className = 'stepval';
+        val.innerHTML = '<span></span><small>boxes</small>';
+        const paint = () => { val.querySelector('span').textContent = item.count || 7; };
+        paint();
+        const step = n => {
+          item.count = Math.max(1, Math.min(30, (parseInt(item.count, 10) || 7) + n));
+          paint(); markReg();
+        };
+        const minus = document.createElement('button');
+        minus.type = 'button'; minus.className = 'mini'; minus.textContent = '−';
+        minus.addEventListener('click', () => step(-1));
+        const plus = document.createElement('button');
+        plus.type = 'button'; plus.className = 'mini'; plus.textContent = '+';
+        plus.addEventListener('click', () => step(1));
+        row.append(minus, val, plus);
+        d.appendChild(row);
+      }
+
+      host.appendChild(d);
+    });
+
+    if (!regSpec.length) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = 'The form is empty. Pick one of the two setups above to start.';
+      host.appendChild(p);
+    }
+    markReg();
+  }
+
+  let regDirty = false;
+  function markReg() {
+    regDirty = true;
+    const c = $('regCount');
+    if (c) c.textContent = 'not saved yet';
+  }
+
+  async function saveRegSpec() {
+    // drop anything half-finished, and make sure every box has a usable name
+    const clean = regSpec.filter(it => it && it.kind &&
+      (it.kind === 'squad' || String(it.label || '').trim()));
+    clean.forEach(it => { if (it.kind === 'field') it.name = it.name || fieldName(it.label); });
+
+    $('regSave').disabled = true;
+    const { error } = await sb.from('content')
+      .upsert([{ key: REG_KEY, value: JSON.stringify(clean) }], { onConflict: 'key' });
+    $('regSave').disabled = false;
+    if (error) return say($('globalMsg'), 'Could not save the form. Check your internet and try again.', 'err');
+    dbValues[REG_KEY] = JSON.stringify(clean);
+    regSpec = clean;
+    regDirty = false;
+    $('regCount').textContent = 'saved';
+    say($('globalMsg'), 'Form saved. Open the website to see it.', 'ok');
+    renderRegSpec();
+    $('regCount').textContent = 'saved';
+  }
+
+  function wireRegBuilder() {
+    if (!$('regList')) return;
+    document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', async () => {
+      const which = b.getAttribute('data-preset');
+      const ok = await ask('Replace the form?',
+        which === 'solo'
+          ? 'The form becomes a 1v1 entry: player name, WhatsApp number and Instagram handle. Anything you have set up here now is replaced.'
+          : 'The form becomes a team sheet: team name, captain, and a list of players. Anything you have set up here now is replaced.',
+        'Replace it');
+      if (!ok) return;
+      regSpec = JSON.parse(JSON.stringify(PRESETS[which]));
+      renderRegSpec();
+    }));
+    document.querySelectorAll('[data-addreg]').forEach(b => b.addEventListener('click', () => {
+      const kind = b.getAttribute('data-addreg');
+      regSpec.push(kind === 'squad'
+        ? { kind: 'squad', label: 'Player', count: 7, placeholder: 'Full name', required: true }
+        : kind === 'section'
+          ? { kind: 'section', label: '', hint: '' }
+          : { kind: 'field', label: '', name: '', type: 'text', placeholder: '', required: true });
+      renderRegSpec();
+    }));
+    $('regSave').addEventListener('click', saveRegSpec);
   }
 
 }

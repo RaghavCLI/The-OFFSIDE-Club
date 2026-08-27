@@ -73,6 +73,11 @@
     rows.forEach(function (r) { map[r.key] = r.value; });
     window.OffsideCMS.content = map;
 
+    // The registration form is rebuilt first: its boxes carry no data-cms of
+    // their own, but the sections around them do, so the passes below have to
+    // run over the finished form rather than the one written in the HTML.
+    applyRegForm(map['reg.form.spec']);
+
     // plain text nodes
     document.querySelectorAll('[data-cms]').forEach(function (el) {
       var v = map[el.getAttribute('data-cms')];
@@ -107,48 +112,120 @@
       document.documentElement.style.setProperty('--hero-img', 'url("' + heroUrl + '")');
     }
 
-    if (map['reg.squad.count']) setSquadSize(parseInt(map['reg.squad.count'], 10));
-
     // re-run the stat counter so an edited number animates cleanly
     if (typeof window.OffsideCountUp === 'function') window.OffsideCountUp();
 
     document.dispatchEvent(new CustomEvent('cms:content', { detail: map }));
   }
 
-  /* ---------- squad size on the team registration form ---------- */
+  /* ---------- the registration form, built from the admin panel ----------
 
-  // Grows or shrinks the list of player boxes by cloning the first one, so
-  // the markup only ever has to describe a single field.
-  function setSquadSize(n) {
-    var grid = document.getElementById('squadGrid');
-    if (!grid || !n || isNaN(n)) return;
-    n = Math.max(1, Math.min(20, n));
+     The whole form is described by one saved list, so the fields it asks for
+     can change without this file changing. Each entry is one of:
 
-    var template = grid.querySelector('.field');
-    if (!template) return;
+       { kind: 'section', label, hint }
+       { kind: 'field', label, name, type, placeholder, required, badge }
+       { kind: 'squad',  label, count, badge }   one numbered box per player
 
-    // drop any boxes beyond the wanted count
-    var fields = grid.querySelectorAll('.field');
-    for (var i = fields.length - 1; i >= n; i--) fields[i].remove();
+     If nothing is saved, or it cannot be read, the boxes written into
+     register-team.html are left exactly as they are. */
 
-    // add whatever is missing
-    var have = grid.querySelectorAll('.field').length;
-    for (var j = have; j < n; j++) {
-      var num = j + 1;
-      var pad = num < 10 ? '0' + num : String(num);
-      var copy = template.cloneNode(true);
-      var jersey = copy.querySelector('.jersey');
-      var label = copy.querySelector('label');
-      var input = copy.querySelector('input');
-      if (jersey) jersey.textContent = pad;
-      if (label) label.setAttribute('for', 'p' + num);
-      if (input) {
-        input.id = 'p' + num;
-        input.name = 'player_' + num;
-        input.value = '';
-      }
-      grid.appendChild(copy);
+  function buildField(spec, badge) {
+    var wrap = document.createElement('div');
+    wrap.className = 'field';
+
+    var id = 'rf_' + String(spec.name || badge).replace(/[^A-Za-z0-9_-]/g, '');
+    var label = document.createElement('label');
+    label.setAttribute('for', id);
+    var jersey = document.createElement('span');
+    jersey.className = 'jersey' + (spec.badge && !/^\d+$/.test(spec.badge) ? ' armband' : '');
+    jersey.textContent = spec.badge || badge;
+    label.appendChild(jersey);
+    label.appendChild(document.createTextNode(' ' + (spec.label || '')));
+
+    var input = document.createElement('input');
+    input.type = spec.type === 'tel' ? 'tel' : (spec.type === 'email' ? 'email' : 'text');
+    if (spec.type === 'tel') {
+      input.inputMode = 'tel';
+      input.autocomplete = 'tel';
     }
+    input.id = id;
+    input.name = spec.name || id;
+    input.placeholder = spec.placeholder || '';
+    if (spec.required) input.required = true;
+
+    wrap.append(label, input);
+    return wrap;
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+  function applyRegForm(json) {
+    var host = document.getElementById('regBody');
+    if (!host || !json) return;
+
+    var spec;
+    try { spec = JSON.parse(json); } catch (e) { return; }   // keep the HTML
+    if (!Array.isArray(spec) || !spec.length) return;
+
+    var frag = document.createDocumentFragment();
+    var section = null;
+    var n = 0;
+
+    function ensureSection() {
+      if (section) return section;
+      section = document.createElement('div');
+      section.className = 'form-section';
+      frag.appendChild(section);
+      return section;
+    }
+
+    spec.forEach(function (item) {
+      if (!item || !item.kind) return;
+
+      if (item.kind === 'section') {
+        section = document.createElement('div');
+        section.className = 'form-section';
+        if (item.label) {
+          var eb = document.createElement('span');
+          eb.className = 'eyebrow';
+          eb.textContent = item.label;
+          section.appendChild(eb);
+        }
+        if (item.hint) {
+          var h = document.createElement('p');
+          h.className = 'hint';
+          h.textContent = item.hint;
+          section.appendChild(h);
+        }
+        frag.appendChild(section);
+
+      } else if (item.kind === 'field') {
+        n++;
+        ensureSection().appendChild(buildField(item, pad(n)));
+
+      } else if (item.kind === 'squad') {
+        var count = Math.max(1, Math.min(30, parseInt(item.count, 10) || 7));
+        var grid = document.createElement('div');
+        grid.className = 'squad-grid';
+        grid.id = 'squadGrid';
+        for (var i = 1; i <= count; i++) {
+          grid.appendChild(buildField({
+            label: item.label || 'Player',
+            name: 'player_' + i,
+            type: 'text',
+            placeholder: item.placeholder || 'Full name',
+            required: item.required !== false,
+            badge: pad(i)
+          }, pad(i)));
+        }
+        ensureSection().appendChild(grid);
+      }
+    });
+
+    if (!frag.childNodes.length) return;   // nothing usable, keep the HTML
+    host.innerHTML = '';
+    host.appendChild(frag);
   }
 
   /* ---------- gallery ---------- */

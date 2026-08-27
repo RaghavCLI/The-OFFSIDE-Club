@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Register Your Team | The Offside Club</title>
-<meta name="description" content="Register your team for The Offside Club Open Tournament, Saturday August 16, Strike Turf, Panchwati, Agra. All levels welcome.">
+<title>Register | The Offside Club</title>
+<meta name="description" content="Enter The Offside Club's tournament in Agra. All levels welcome.">
 <link rel="stylesheet" href="style.css">
 <script src="cms-config.js" defer></script>
 <script src="icons.js" defer></script>
@@ -50,58 +50,48 @@
   <form class="form-shell" action="https://formspree.io/f/mykranqr" method="POST">
 
     <div class="form-head">
-      <h2 data-cms="reg.form.title">TEAM SHEET</h2>
-      <p data-cms="reg.form.p">Fill this in once, properly. We'll message your captain on WhatsApp with the format, timings and everything else.</p>
+      <h2 data-cms="reg.form.title">ENTRY FORM</h2>
+      <p data-cms="reg.form.p">Fill this in once, properly. We'll message you on WhatsApp with the format, timings and everything else.</p>
     </div>
 
-    <div class="form-body">
+    <!-- The boxes below are what this form asks for when the database cannot
+         be reached. Normally the admin panel decides them: cms.js rebuilds
+         this list from the saved form, so fields can be added, renamed and
+         reordered without touching this file. -->
+    <div class="form-body" id="regBody">
 
       <div class="form-section">
-        <span class="eyebrow" data-cms="reg.s1.eyebrow">The Team</span>
-        <p class="hint" data-cms="reg.s1.hint">This is the name that goes on the fixture list. Choose wisely.</p>
+        <span class="eyebrow" data-cms="reg.s1.eyebrow">The One Man Army</span>
+        <p class="hint" data-cms="reg.s1.hint">Your name goes here.</p>
 
         <div class="field">
-          <label for="team"><span class="jersey">★</span> Team Name</label>
-          <input type="text" id="team" name="team_name" placeholder="Something you can shout from the sideline" required>
+          <label for="f1"><span class="jersey">01</span> Player Name</label>
+          <input type="text" id="f1" name="player_name" placeholder="Full name" required>
         </div>
       </div>
 
       <div class="form-section">
-        <span class="eyebrow" data-cms="reg.s2.eyebrow">The Captain</span>
-        <p class="hint" data-cms="reg.s2.hint">Someone has to answer the phone and take the blame. That's the job.</p>
+        <span class="eyebrow" data-cms="reg.s2.eyebrow">How We Reach You</span>
+        <p class="hint" data-cms="reg.s2.hint">WhatsApp for the fixture, Instagram so we can tag you.</p>
 
         <div class="field">
-          <label for="captain_name"><span class="jersey armband">C</span> Captain's Name</label>
-          <input type="text" id="captain_name" name="captain_name" placeholder="The one who organises everyone" required>
+          <label for="f2"><span class="jersey">02</span> WhatsApp Number</label>
+          <input type="tel" id="f2" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="10-digit number" required>
         </div>
         <div class="field">
-          <label for="captain_whatsapp"><span class="jersey armband">#</span> Captain's WhatsApp</label>
-          <input type="tel" id="captain_whatsapp" name="captain_whatsapp" inputmode="tel" autocomplete="tel" placeholder="10-digit number" required>
+          <label for="f3"><span class="jersey">03</span> Instagram Handle</label>
+          <input type="text" id="f3" name="instagram" placeholder="@yourhandle" required>
         </div>
       </div>
 
-      <div class="form-section">
-        <span class="eyebrow" data-cms="reg.s3.eyebrow">The Squad · 7 Players</span>
-        <p class="hint" data-cms="reg.s3.hint">All seven, including the captain. Ringers allowed. We won't tell anyone.</p>
+    </div><!-- /#regBody: the foot below must stay outside it, because
+                    rebuilding the form empties this container -->
 
-        <!-- The seven boxes below are the default. The admin panel can add or
-             remove boxes; cms.js adjusts this list on load. -->
-        <div class="squad-grid" id="squadGrid">
-          <div class="field"><label for="p1"><span class="jersey">01</span> Player</label><input type="text" id="p1" name="player_1" placeholder="Full name" required></div>
-          <div class="field"><label for="p2"><span class="jersey">02</span> Player</label><input type="text" id="p2" name="player_2" placeholder="Full name" required></div>
-          <div class="field"><label for="p3"><span class="jersey">03</span> Player</label><input type="text" id="p3" name="player_3" placeholder="Full name" required></div>
-          <div class="field"><label for="p4"><span class="jersey">04</span> Player</label><input type="text" id="p4" name="player_4" placeholder="Full name" required></div>
-          <div class="field"><label for="p5"><span class="jersey">05</span> Player</label><input type="text" id="p5" name="player_5" placeholder="Full name" required></div>
-          <div class="field"><label for="p6"><span class="jersey">06</span> Player</label><input type="text" id="p6" name="player_6" placeholder="Full name" required></div>
-          <div class="field"><label for="p7"><span class="jersey">07</span> Player</label><input type="text" id="p7" name="player_7" placeholder="Full name" required></div>
-        </div>
-      </div>
-
+    <div class="form-body" style="padding-top:0;">
       <div class="form-foot">
-        <button type="submit" class="btn solid" data-cms="reg.btn">Lock In The Squad →</button>
-        <p class="hint" data-cms="reg.note">One entry per team. No entry fee to register. We'll confirm everything else on WhatsApp.</p>
+        <button type="submit" class="btn solid" data-cms="reg.btn">Enter The Volta →</button>
+        <p class="hint" data-cms="reg.note">One entry per player. No entry fee to register. We'll confirm everything else on WhatsApp.</p>
       </div>
-
     </div>
   </form>
 </section>

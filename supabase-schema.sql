@@ -192,6 +192,10 @@ create table if not exists public.links (
   updated_at  timestamptz not null default now()
 );
 
+-- Which platform mark the button shows. Left null, icons.js works it out
+-- from the address; set by hand when the guess needs overriding.
+alter table public.links add column if not exists platform text default null;
+
 create index if not exists links_slot_idx on public.links (slot, sort_order, created_at);
 
 alter table public.links enable row level security;
