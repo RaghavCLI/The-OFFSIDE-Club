@@ -47,10 +47,10 @@
 </header>
 
 <section class="wrap" style="border-bottom:none;">
-  <div id="galleryGrid" class="gallery-grid"></div>
+  <div id="galleryGrid" class="gallery-grid" data-local-seed="1"></div>
   <div id="emptyState" class="empty-state" style="display:none;">
-    <p class="lede" style="margin:0 auto;" data-cms="gallery.empty1">No photos up yet. Check back after August 16.</p>
-    <p style="margin:8px auto 0;" data-cms="gallery.empty2">First game photos land here within a few days of matchday.</p>
+    <p class="lede" style="margin:0 auto;" data-cms="gallery.empty1">No photos up yet. Check back after the next matchday.</p>
+    <p style="margin:8px auto 0;" data-cms="gallery.empty2">Matchday photos land here within a few days of the whistle.</p>
   </div>
 </section>
 
@@ -68,36 +68,41 @@
 </footer>
 
 <script>
-  // ADD YOUR PHOTOS HERE.
-  // Drop image files into the /photos folder next to this page, then add one line per photo below.
-  // "src" = filename in /photos, "caption" = optional short label.
-  const photos = [
-    // { src: "photos/matchday-1.jpg", caption: "First game, Aug 16" },
-    // { src: "photos/matchday-2.jpg", caption: "First game, Aug 16" },
+  // Local fallback photos shipped with the site. cms.js replaces this list
+  // when Supabase returns uploaded gallery rows. If the database is down, these
+  // stay so the page is never blank.
+  window.OFFSIDE_LOCAL_PHOTOS = [
+    { src: 'photos/tournament-poster.jpg', caption: 'Offside Tournament Pt.2' },
+    { src: 'photos/teaser-poster.jpg', caption: 'Save the date · 27.12' },
+    { src: 'photos/hero-bg.jpg', caption: 'From the pitch' }
   ];
 
-  const grid = document.getElementById('galleryGrid');
-  const empty = document.getElementById('emptyState');
+  (function () {
+    var grid = document.getElementById('galleryGrid');
+    var empty = document.getElementById('emptyState');
+    if (!grid) return;
 
-  function addPhoto(p) {
-    const div = document.createElement('div');
-    div.className = 'photo';
-    const img = document.createElement('img');
-    img.src = p.src;
-    img.alt = p.caption || 'The Offside Club';
-    img.loading = 'lazy';
-    const dl = document.createElement('a');
-    dl.className = 'dl';
-    dl.href = p.src;
-    dl.download = '';
-    dl.title = 'Download';
-    dl.textContent = '⬇';
-    div.append(img, dl);
-    grid.appendChild(div);
-  }
+    function addPhoto(p) {
+      var div = document.createElement('div');
+      div.className = 'photo';
+      var img = document.createElement('img');
+      img.src = p.src;
+      img.alt = p.caption || 'The Offside Club';
+      img.loading = 'lazy';
+      var dl = document.createElement('a');
+      dl.className = 'dl';
+      dl.href = p.src;
+      dl.download = '';
+      dl.title = 'Save this photo';
+      dl.setAttribute('aria-label', 'Save this photo');
+      dl.textContent = '⬇';
+      div.append(img, dl);
+      grid.appendChild(div);
+    }
 
-  photos.forEach(addPhoto);
-  empty.style.display = grid.children.length === 0 ? 'block' : 'none';
+    (window.OFFSIDE_LOCAL_PHOTOS || []).forEach(addPhoto);
+    if (empty) empty.style.display = grid.children.length ? 'none' : 'block';
+  })();
 </script>
 
 </body>

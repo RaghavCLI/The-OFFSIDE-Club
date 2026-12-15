@@ -301,6 +301,18 @@
     <p class="hint">Until then the site runs on its built-in text, which is why nothing looks broken.</p>
   </section>
 
+  <section id="offline" style="display:none;">
+    <h1 class="display" style="font-size:34px;">DATABASE UNREACHABLE</h1>
+    <div class="rule"><div class="bar"></div><span class="slash">///</span></div>
+    <p>The admin panel can open, but it cannot reach the Supabase project in <b>cms-config.js</b>. Gallery uploads, copy edits and page switches all go through that database.</p>
+    <p class="hint" id="offlineDetail" style="margin-top:12px;">Check that the project still exists in the Supabase dashboard, is not paused, and that the Project URL / anon key are current. Then refresh this page.</p>
+    <p class="hint" style="margin-top:12px;">The public site keeps its built-in wording and local photos while this is down. Nothing is lost from the HTML files themselves.</p>
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn solid" id="offlineRetry" type="button">Try again</button>
+      <button class="mini danger" id="offlineLogout" type="button">Sign out</button>
+    </div>
+  </section>
+
   <!-- ============ EDITOR ============ -->
   <section id="panel" style="display:none;">
     <div class="admin-head">
@@ -625,6 +637,28 @@ if (!ready) {
 
   /* ---------- boot ---------- */
   async function boot(session) {
+    // Prove the project host still answers before painting the editor.
+    // A deleted or paused Supabase project used to leave every Save button
+    // failing with opaque network errors after a successful login.
+    try {
+      const ping = await fetch(cfg.url.replace(/\/+$/, '') + '/rest/v1/pages?select=id&limit=1', {
+        headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey }
+      });
+      if (!ping.ok) throw new Error('HTTP ' + ping.status);
+    } catch (err) {
+      $('gate').style.display = 'none';
+      $('panel').style.display = 'none';
+      $('offline').style.display = 'block';
+      $('offlineDetail').textContent =
+        'Could not reach ' + cfg.url + '. ' +
+        (err && err.message ? err.message : 'Network error') +
+        '. Create or restore the project, paste the new Project URL and anon key into cms-config.js, run supabase-schema.sql, and refresh.';
+      $('offlineRetry').onclick = () => location.reload();
+      $('offlineLogout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+      return;
+    }
+
+    $('offline').style.display = 'none';
     $('panel').style.display = 'block';
     $('who').textContent = 'Signed in as ' + session.user.email;
     buildFields();
@@ -1444,7 +1478,7 @@ if (!ready) {
       { kind: 'field', label: "Captain's Name", name: 'captain_name', type: 'text', placeholder: 'The one who organises everyone', required: true, badge: 'C' },
       { kind: 'field', label: "Captain's WhatsApp", name: 'captain_whatsapp', type: 'tel', placeholder: '10-digit number', required: true, badge: '#' },
       { kind: 'section', label: 'The Squad', hint: 'Everyone, including the captain. Ringers allowed. We will not tell anyone.' },
-      { kind: 'squad', label: 'Player', count: 7, placeholder: 'Full name', required: true }
+      { kind: 'squad', label: 'Player', count: 6, placeholder: 'Full name', required: true }
     ]
   };
 
@@ -1472,9 +1506,9 @@ if (!ready) {
 
   function loadRegSpec() {
     let raw = dbValues[REG_KEY];
-    try { regSpec = raw ? JSON.parse(raw) : PRESETS.solo.slice(); }
-    catch (e) { regSpec = PRESETS.solo.slice(); }
-    if (!Array.isArray(regSpec)) regSpec = PRESETS.solo.slice();
+    try { regSpec = raw ? JSON.parse(raw) : PRESETS.team.slice(); }
+    catch (e) { regSpec = PRESETS.team.slice(); }
+    if (!Array.isArray(regSpec)) regSpec = PRESETS.team.slice();
     renderRegSpec();
   }
 

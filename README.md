@@ -4,7 +4,7 @@ Plain HTML, CSS and JavaScript. No build step, no dependencies, nothing to
 install. The words, pictures, pages and buttons are all editable from the admin
 panel at `/admin.html`, without touching any of these files.
 
-Live at **https://offside-club.vercel.app**
+Live at **https://site-eight-ruby-62.vercel.app** (also https://offside-club.vercel.app when that domain is pointed)
 
 ```
 index.html          home
@@ -112,3 +112,9 @@ right tool for taking a page down, not for hiding something private.
   motion" turned on.
 - Gallery photos are served from this site's own address rather than the storage
   URL, and download as `offside-club-01.jpg` rather than a random filename.
+- If the Supabase project in `cms-config.js` is paused or deleted, the public
+  site keeps its built-in wording and the local photos under `/photos`. The
+  admin panel will show **Database unreachable** instead of a silent save
+  failure. Create a new project, paste the URL and anon key into
+  `cms-config.js`, update the `/media` rewrite in `vercel.json` / `_redirects`,
+  run `supabase-schema.sql`, and re-upload gallery photos.
