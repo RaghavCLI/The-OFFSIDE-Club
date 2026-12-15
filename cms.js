@@ -232,10 +232,18 @@
 
   function applyPhotos(rows) {
     var grid = document.getElementById('galleryGrid');
-    if (!grid || !rows.length) return;
+    if (!grid) return;
     var empty = document.getElementById('emptyState');
 
+    // Empty or missing rows keep the local seed photos already painted by
+    // gallery.html, so a blank database never wipes the page clean.
+    if (!rows || !rows.length) {
+      if (empty) empty.style.display = grid.children.length ? 'none' : 'block';
+      return;
+    }
+
     grid.innerHTML = '';
+    delete grid.dataset.localSeed;
     rows.forEach(function (p, i) {
       var external = /^https?:/.test(p.path);
       var url = external ? p.path : publicUrl(p.path);
@@ -522,6 +530,11 @@
   if (document.getElementById('galleryGrid')) {
     api('photos?select=path,caption,sort_order&order=sort_order.asc,created_at.desc')
       .then(applyPhotos)
-      .catch(function () { /* keep the hardcoded photo list */ });
+      .catch(function () {
+        // Database unreachable: leave the local seed photos from gallery.html.
+        var grid = document.getElementById('galleryGrid');
+        var empty = document.getElementById('emptyState');
+        if (empty) empty.style.display = (grid && grid.children.length) ? 'none' : 'block';
+      });
   }
 })();
